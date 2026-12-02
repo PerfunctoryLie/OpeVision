@@ -105,7 +105,8 @@ export function mountPlanning(host, ctx) {
       (records?.available && ctx.openDecision?button('inbound',t('维护在途采购行','Manage incoming purchase lines'),pair.key):'')+
       (missing(pair)?note(missingMsg):
       note(t('安全库存 ','Safety stock ')+fmt(r.safety)+' · '+rule+' '+t('历史周数 ','History weeks ')+r.history.length+' · '+basis)+
-      (r.overdue?note(t('已逾期或缺少日期的未收量不计可用到货，待确认 ','Overdue or undated open receipts excluded, awaiting confirmation ')+fmt(r.overdue)):'')+
+      (r.overdue?note(t('在途逾期 ','Overdue in transit ')+fmt(r.overdue)+t(' 件已按今天到货计入，请确认实际到货。',' units counted as arriving today, awaiting confirmation.')):'')+
+      (r.undated?note(t('缺少日期的未收量 ','Undated open receipts ')+fmt(r.undated)+t(' 件不计可用到货，待确认。',' units excluded, awaiting confirmation.')):'')+
       detail(r)+note(t('同日先收货，再满足订单。未填交期的待发单按今天处理，同周已接需求冲减预测。当日结存低于安全库存即触发；取交期和复查期内最大缺口，按起订量、整箱取整。','Same-day receipts precede orders. Undated open orders are due today. Bookings consume the weekly forecast. Stock below safety triggers an action; cover the deepest gap through the lead and review period, rounded to MOQ and whole packs.')))+
       '<details><summary>'+t('采购假设与服务水平','Purchasing assumptions and service level')+'</summary>'+params+'</details>'+
       '<details><summary>'+t('待交订单日期','Open order dates')+'</summary>'+ordersForm+'</details>');
