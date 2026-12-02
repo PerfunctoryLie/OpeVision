@@ -40,25 +40,10 @@
 .tm-toolbar, .tm-camera-controls, .tm-legend { display: flex; align-items: center; gap: 6px }
 .tm-toolbar { justify-content: space-between; flex-wrap: wrap; padding: 6px 9px; border-bottom: 1px solid var(--tm-line) }
 .tm-camera-controls { flex-wrap: wrap; gap: 4px }
-.tm-basemap-switch { display: inline-flex; padding: 2px; border-radius: 6px; border: 1px solid var(--line); background: var(--canvas) }
-.tm-basemap-switch button { padding: 3px 10px; min-height: 25px; border: 0; border-radius: 4px; background: transparent; color: var(--sub); font-size: 12px }
-.tm-basemap-switch [aria-pressed=true] { background: var(--viz-ink); color: white; font-weight: 600 }
 .tm-toolbar .tm-legend { margin-right: auto }
-.tm-root [data-tm-imagery], .tm-root [data-tm-satellite], .tm-root [data-tm-map-labels] { pointer-events: none }
-.tm-root [data-tm-satellite] { display: block; width: 100%; height: 100% }
+.tm-root [data-tm-map-labels] { pointer-events: none }
 .tm-attribution { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 3px 5px; max-width: 100%; overflow-wrap: anywhere }
 .tm-attribution a { color: var(--deep) }
-.tm-attribution img { display: inline-block; vertical-align: middle; max-height: 28px; max-width: 110px }
-.tm-imagery-panel { border-top: 1px solid var(--line); padding: 5px 10px; color: var(--sub); font-size: 12px }
-.tm-imagery-row { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 6px }
-.tm-image-settings { flex: 1 1 auto; min-width: 80px }
-.tm-image-settings summary { width: fit-content; margin-left: auto; cursor: pointer; color: var(--action) }
-.tm-image-form { display: grid; gap: 7px; margin-block: 8px; max-width: 440px; margin-left: auto }
-.tm-image-form label { display: grid; gap: 3px }
-.tm-image-form input { width: 100%; background: var(--paper); border: 1px solid var(--line); border-radius: 5px; padding: 5px }
-.tm-satellite-mode .tm-edge-line, .tm-satellite-mode .tm-pin { filter: drop-shadow(0 0 1.5px white) }
-.tm-satellite-mode .tm-scale path { stroke: white; filter: drop-shadow(0 0 1.5px #132b44) }
-.tm-satellite-mode .tm-scale text,.tm-satellite-mode .tm-globe-label { fill: white; stroke: #253747; paint-order: stroke }
 .tm-camera-button { min-height: 29px; padding: 2px 9px; border-radius: 5px; border: 1px solid var(--line); background: var(--paper); color: var(--viz-ink); font-size: 12px }
 .tm-camera-button:not(:disabled):hover { background: var(--viz-wash) }
 .tm-camera-button:is([data-tm-camera="zoom-in"],[data-tm-camera="zoom-out"]) { min-width: 29px; padding: 0 4px; font: 19px/1 system-ui,sans-serif }
