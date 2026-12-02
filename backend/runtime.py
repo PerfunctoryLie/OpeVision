@@ -7,6 +7,7 @@ import re
 import secrets
 import shutil
 import subprocess
+import sys
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
@@ -15,7 +16,13 @@ import psycopg
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
 
-ROOT = Path(__file__).resolve().parents[1]
+# Frozen (PyInstaller) builds have no source tree: the install directory
+# is the directory holding the exe, so .runtime / node_modules / web
+# all resolve next to it, exactly as in source mode.
+if getattr(sys, "frozen", False):
+    ROOT = Path(sys.executable).resolve().parent
+else:
+    ROOT = Path(__file__).resolve().parents[1]
 # No drive-letter requirement: the app runs from any drive. (The old
 # E:-only check was removed: Path.resolve() sees through the subst E:
 # mapping back to D:, so it tripped CI even when the workspace was on E:.)
@@ -116,15 +123,36 @@ def initdb_share():
     if str(share).isascii():
         yield share
         return
-    # initdb embeds the narrow Windows path in a UTF-8 COPY statement.
-    # Keep the complete matching share tree for bootstrap and timezone lookup.
-    with tempfile.TemporaryDirectory(prefix="opevision-initdb-") as directory:
-        staging = Path(directory)
+
+    tempdir = tempfile.TemporaryDirectory(prefix="opevision-initdb-")
+    staging = Path(tempdir.name)
+    if str(staging).isascii():
+        try:
+            shutil.copytree(share, staging, dirs_exist_ok=True)
+            yield staging
+        finally:
+            tempdir.cleanup()
+        return
+
+    tempdir.cleanup()
+
+    # %TEMP% already points inside the install directory, so on a non-ASCII
+    # install path it is non-ASCII too. Fall back to %SystemRoot%\Temp
+    # (always C:\Windows\Temp, pure ASCII) and delete it afterwards.
+    system_temp = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "Temp"
+    fallback = system_temp / f"opevision-initdb-{secrets.token_hex(8)}"
+    fallback.mkdir()
+    try:
+        staging = fallback
         if not str(staging).isascii():
-            raise RuntimeError("首次启动请将 TEMP 指向可写的纯英文路径，或将程序解压到纯英文路径。 / "
-                               "First launch requires an ASCII application path or an ASCII TEMP folder.")
+            raise RuntimeError(
+                "首次启动请将 TEMP 指向可写的纯英文路径，或将程序解压到纯英文路径。 / "
+                "First launch requires an ASCII application path or an ASCII TEMP folder."
+            )
         shutil.copytree(share, staging, dirs_exist_ok=True)
         yield staging
+    finally:
+        shutil.rmtree(fallback, ignore_errors=True)
 
 
 def prepare_cluster(config):
@@ -143,10 +171,10 @@ def prepare_cluster(config):
 
 
 def cluster_directory(db):
-    # Windows PostgreSQL exposes this native path in the active ANSI code page,
-    # even in a database that uses UTF-8 for business data.
-    path = db.execute("SELECT pg_catalog.textsend(current_setting('data_directory'))").fetchone()[0]
-    return Path(path.decode("mbcs")).resolve()
+    # psycopg decodes current_setting('data_directory') to str via
+    # client_encoding=utf8, so no ANSI code page / textsend / mbcs handling.
+    path = db.execute("SELECT current_setting('data_directory')").fetchone()[0]
+    return Path(path).resolve()
 
 
 def provision(config):
