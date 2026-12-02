@@ -1,0 +1,17 @@
+.price-controls input {
+  box-sizing:border-box; max-width:100%; min-width:0; width:10em; min-height:37px;
+  padding:8px 9px; border:1px solid var(--line); border-radius:7px; font:inherit
+}
+.pricing-panel .sheet-heading:not(:first-child) { margin-block:18px 7px }
+.pricing-panel h3 { font-size:14px }
+.pricing-panel .subline { margin-block:8px }
+.pricing-bar { display:grid; grid-template-columns:minmax(65px,8em) minmax(20px,1fr) minmax(70px,auto);
+  align-items:center; gap:8px; margin-block:6px; font-size:12px; font-variant-numeric:tabular-nums }
+.pricing-bar b { text-align:right }
+.pricing-track { height:8px; overflow:hidden; background:var(--canvas); border-radius:4px }
+.pricing-track i { display:block; height:100%; background:var(--viz-series); border-radius:4px }
+.pricing-bar:nth-child(2) .pricing-track i { background:var(--action) }
+.pricing-bar:nth-child(3) .pricing-track i { background:var(--sub) }
+.price-example { font-size:11px; overflow-wrap:anywhere }
+.pricing-example-toggle { display:flex; align-items:center; justify-content:space-between; gap:8px;
+  flex-wrap:wrap; margin-block-end:10px }

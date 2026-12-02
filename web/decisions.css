@@ -1,0 +1,24 @@
+#decision-panel { min-width:0; display:grid; gap:14px }
+#decision-panel .sheet + .sheet { margin-top:14px }
+#decision-panel .sheet { overflow-wrap:anywhere }
+#decision-panel .sheet h2 { margin-bottom:8px }
+#decision-panel details { margin-top:12px }
+#decision-panel summary { color:var(--action); font-weight:600; cursor:pointer; margin-bottom:7px }
+#decision-panel .decision-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr)); gap:12px; align-items:end; margin:12px 0 }
+#decision-panel .decision-fields label { display:grid; gap:4px; font-size:12px; color:var(--sub) }
+.decision-fields :is(input,select),.decision-task-table input { min-width:0; width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:6px; background:var(--paper); color:var(--ink) }
+.decision-task-table input { min-width:58px }
+.decision-task-table th { white-space:nowrap }
+.ir-photo {max-width:min(24rem,100%);max-height:20rem;object-fit:contain}
+.ir-checks {display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.ir-msg {margin-inline-start:10px;color:var(--deep)}
+#decision-panel textarea {width:100%;min-width:0;border-radius:6px;border:1px solid var(--line);padding:8px;color:var(--ink);font:inherit}
+#decision-panel pre {white-space:pre-wrap;overflow-wrap:anywhere}
+#decision-panel [data-plan-form] { display:block }
+#decision-panel .sd-tablewrap { max-width:100%; overflow:auto }
+#decision-panel .decision-result { font-weight:650; font-size:16px; color:var(--deep); background:var(--wash); padding:10px 12px; border-radius:6px; margin:12px 0 5px }
+#decision-panel .decision-actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin-top:14px }
+#decision-panel .subline,#decision-panel .decision-hint { line-height:1.55; color:var(--sub); margin:8px 0; font-size:13px }
+@container client (max-width:680px) {
+  #decision-panel .form-fields { grid-template-columns:minmax(0,1fr) }
+}

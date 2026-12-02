@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>OpeVision · Supply chain workspace</title>
+  <link rel="icon" type="image/x-icon" href="./brand/opevision.ico">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./trace-map.css">
+  <link rel="stylesheet" href="./price-analysis.css">
+  <link rel="stylesheet" href="./decisions.css">
+</head>
+<body data-page="trace">
+  <div id="client-base"><div id="app-shell">
+    <header id="topbar"></header>
+    <div id="columns">
+      <nav id="navigation"></nav>
+      <div id="work-area">
+        <main id="workspace" tabindex="-1"><div id="module"></div></main>
+        <aside id="assistant"></aside>
+      </div>
+    </div>
+    <footer id="statusbar">
+      <span id="connection-status" aria-live="polite"></span>
+      <span id="read-time"></span>
+    </footer>
+  </div></div>
+  <dialog id="editor" aria-labelledby="editor-title"><div id="editor-body"></div></dialog>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

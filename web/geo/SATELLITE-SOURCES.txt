@@ -1,0 +1,74 @@
+OpeVision imagery sources
+
+Global overview — EOxCloudless 2016
+Sentinel-2 mosaic, nominally 10 m. The 2016 product includes observations
+from 2016 and 2017. The Web Mercator service publishes levels 0 through 14.
+The WMTS layer s2cloudless_3857 is explicitly titled “for 2016” in the
+capabilities document. Its HTTPS tile path uses level, row, column order.
+
+EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH
+(Contains modified Copernicus Sentinel data 2016 & 2017)
+CC BY 4.0 permits credited commercial embedding of this vintage. The public
+endpoint has no uptime SLA. Later vintages have different commercial terms.
+https://cloudless.eox.at/documentation/faq
+https://cloudless.eox.at/license-non-commercial
+https://creativecommons.org/licenses/by/4.0/
+https://tiles.maps.eox.at/wmts/1.0.0/WMTSCapabilities.xml
+
+Hong Kong — Lands Department, HKSAR Government, via CSDI
+The LandsD Imagery Map API serves a regional composite. The true digital
+orthophoto series covering Hong Kong has a 0.25 m pixel size. Acquisition
+dates and resolution vary by source. WGS84 XYZ levels 0 through 20.
+The logo and local aerial/map credits appear on the map. Expand the imagery
+credits for the surrounding satellite composites and the official notices.
+The portal allows credited commercial and non-commercial use under its
+conditions. The API requests that applications avoid bursts of queries.
+
+Map from Lands Department
+Aerial Photograph from Lands Department
+Guangdong-Hong Kong-Macao Greater Bay Area Satellite Image 2024 (Satellite Images from Landsat)
+Pan-Pearl River Delta Satellite Image 2016 (Satellite Images from Landsat)
+Globe Satellite Image 2001 (Satellite Images from MODIS)
+
+API, notices and disclaimer:
+https://tools.csdi.gov.hk/csdi-webpage/apidoc/ImageryMapAPI
+https://tools.csdi.gov.hk/csdi-webpage/doc/TNC
+Hong Kong TDOP specifications:
+https://data.gov.hk/en-data/dataset/hk-landsd-openmap-true-digital-orthophoto/resource/4d822bd7-0b3b-4776-b4a9-be4e2f5ea8f1
+Original Lands Department logo (landsd-logo.jpg):
+https://api.hkmapservice.gov.hk/mapapi/landsdlogo.jpg
+
+Contiguous United States — USDA National Agriculture Imagery Program (NAIP)
+The USGS National Map NAIP ImageServer displays natural-colour aerial imagery,
+primarily at 0.6 m resolution. Flight dates vary by location. The service
+credits USGS and USDA; its published attribution is dated January 9, 2025.
+For local views, OpeVision requests single 256 px PNG images in EPSG:3857,
+up to XYZ level 19. Transparent pixels indicate no imagery coverage.
+The National Map services and data are in the public domain.
+
+Map services and data available from U.S. Geological Survey, National Geospatial Program.
+https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer
+https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map
+
+Optional licensed global coverage — MapTiler Satellite
+The satellite-v2 raster tileset combines satellite and aerial imagery. The
+published level range is 0–22. Acquisition dates vary by location. MapTiler
+describes 5–50 cm pixels in selected regions, about 1 m in many other
+populated regions, and 2 m in more remote areas. Tile access requires the
+account holder's own API key and direct requests from the end user's browser.
+The free plan covers non-commercial use and commercial-product R&D.
+Commercial deployment requires an appropriate account plan.
+
+MapTiler General Terms section 6 specifies visible linked MapTiler credit
+and the free-account logo. The linked provider credit covers third-party
+map-style attribution. The Satellite source catalogue includes NASA, Maxar,
+Copernicus and numerous regional aerial-data providers. Its location-specific
+source list is maintained by MapTiler. OpeVision displays the linked official
+logo, the copyright credit and a direct link to that catalogue.
+https://docs.maptiler.com/schema-raster/satellite/
+https://www.maptiler.com/copyright/#satellite
+https://www.maptiler.com/terms/
+https://www.maptiler.com/terms/cloud/
+https://docs.maptiler.com/guides/map-design/attribution/add-attribution/
+Original MapTiler logo (maptiler-logo.svg):
+https://api.maptiler.com/resources/logo.svg

@@ -1,0 +1,9 @@
+{
+  "name": "supply-desk-local",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Portable Windows PostgreSQL runtime for the OpeVision pilot",
+  "dependencies": {
+    "@embedded-postgres/windows-x64": "18.6.0-beta.19"
+  }
+}

@@ -1,0 +1,40 @@
+Offline globe geography
+
+Natural Earth vector data are public domain. Geographic labels and boundaries use
+Natural Earth's source classifications and positions. The maps are generalized
+reference geography. Application routes are great-circle connections between the
+coordinates recorded in supply-chain documents.
+https://www.naturalearthdata.com/about/terms-of-use/
+
+overview.js
+Natural Earth 1:110 million, version 4.1.0, distributed as countries-110m.json
+by world-atlas 2.0.2. Land polygons and shared country boundary lines were
+extracted with topojson-client and rounded to 0.001 degree.
+https://github.com/topojson/world-atlas
+https://registry.npmjs.org/world-atlas/-/world-atlas-2.0.2.tgz
+
+regional.js and detail.js
+Natural Earth 5.1.1, WGS 84. Physical land and Admin 0 land boundaries were
+simplified at 0.035 and 0.0012 degree tolerance respectively for the two
+resolutions, clipped to 15- and 5-degree cells and quantized within each cell.
+Rings and international boundary lines are recorded separately. Base64 stores
+variable-length unsigned counts and little-endian uint16 coordinate pairs.
+The Hong Kong close-up also uses the existing hong-kong-land.js 1:10m excerpt.
+https://naturalearth.s3.amazonaws.com/5.1.1/50m_physical/ne_50m_land.zip
+https://naturalearth.s3.amazonaws.com/5.1.1/50m_cultural/ne_50m_admin_0_boundary_lines_land.zip
+https://naturalearth.s3.amazonaws.com/5.1.1/10m_physical/ne_10m_land.zip
+https://naturalearth.s3.amazonaws.com/5.1.1/10m_cultural/ne_10m_admin_0_boundary_lines_land.zip
+
+labels.js and label-areas.js
+Natural Earth 5.1.1 1:50m Admin 0 countries. Labels use LABEL_X, LABEL_Y,
+MIN_LABEL, NAME_EN and NAME_ZH. For close views, a half-degree cell stores
+a candidate only if exactly one administrative shape intersects the cell.
+Rows use run-length encoding (uint16 end column, uint8 zero-based label ID).
+255 means that the cell has no unambiguous candidate.
+https://naturalearth.s3.amazonaws.com/5.1.1/50m_cultural/ne_50m_admin_0_countries.zip
+
+d3-globe.js
+Locally bundled ES module containing the orthographic projection, path,
+graticule, distance and containment functions from d3-geo 3.1.1. Library
+versions and full redistribution notices are in LICENSES.txt.
+https://github.com/d3/d3-geo
