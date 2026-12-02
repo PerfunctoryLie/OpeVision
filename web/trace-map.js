@@ -1,6 +1,5 @@
 import { createGlobe, fitGlobe, MAX_GLOBE_ZOOM } from './trace-globe.js';
 import { bindGlobeNavigation } from './globe-navigation.js';
-import { SatelliteView } from './satellite-view.js';
 
 const views = new Map();
 let activeMount;
@@ -23,8 +22,7 @@ export function focusedMapControl(root) {
     return '[data-tm-option="'+CSS.escape(current.dataset.tmOption)+'"][value="'+CSS.escape(current.value)+'"]';
   }
   if (current.hasAttribute('data-tm-map')) return '[data-tm-map]';
-  if (current.hasAttribute('data-tm-image-key')) return '[data-tm-image-key]';
-  for (const attr of ['data-tm-basemap','data-tm-camera','data-tm-pin','data-tm-route','data-tm-filter','data-tm-all']) {
+  for (const attr of ['data-tm-camera','data-tm-pin','data-tm-route','data-tm-filter','data-tm-all']) {
     if (current.hasAttribute(attr)) return '['+attr+'="'+CSS.escape(current.getAttribute(attr))+'"]';
   }
   if (current.hasAttribute('data-tm-action')) {
@@ -135,7 +133,6 @@ class TraceMap {
   destroy() {
     this.observer.disconnect();
     this.navigation?.destroy();
-    this.imagery?.destroy();
     cancelAnimationFrame(this.frame);
     document.removeEventListener('pointerdown',this.onOutside);
     document.removeEventListener('focusin',this.onOutside);
@@ -146,7 +143,7 @@ class TraceMap {
   t(zh,en) { return movementLabel(this.lang,zh,en); }
   name(id) { return this.places.get(id)?.name || id; }
   num(value) { return Number(value).toLocaleString(this.lang==='en'?'en-GB':'zh-HK'); }
-  update(data,{lang='zh',sku='',focus}={},imageryDraft) {
+  update(data,{lang='zh',sku='',focus}={}) {
     this.lang=lang; this.sku=sku; this.data=data;
     this.places=new Map(data.locations.map(node=>[node.id,node]));
     this.unit=data.products.find(p=>p.sku===sku)?.unit||'';
@@ -180,13 +177,12 @@ class TraceMap {
     const cameraButton=(key,label,text=label)=>'<button type="button" class="tm-camera-button" data-tm-camera="'+key+'" aria-label="'+label+'" title="'+label+'">'+text+'</button>';
     const help=this.t('拖动旋转 · 滚轮或双指缩放','Drag to rotate · Scroll or pinch to zoom');
     this.navigation?.destroy();
-    this.imagery?.destroy();
     cancelAnimationFrame(this.frame);
     this.frame=0;
     this.backgroundKey='';
     this.root.innerHTML='<div class="tm-filters">'+picker('warehouse',byType.warehouse)+
       picker('supplier',byType.supplier)+picker('destination',this.t('发往','Destination'))+'</div>'+
-      '<div class="tm-map"><div class="tm-toolbar"><div class="tm-basemap-switch" role="group"></div><div class="tm-legend"><span class="tm-legend-line in"></span>'+this.t('收货','Received')+
+      '<div class="tm-map"><div class="tm-toolbar"><div class="tm-legend"><span class="tm-legend-line in"></span>'+this.t('收货','Received')+
       '<span class="tm-legend-line out"></span>'+this.t('已发货','Shipped')+'</div><div class="tm-camera-controls">'+
       cameraButton('world',this.t('全球','Globe'))+cameraButton('fit',this.t('定位业务路线','Fit routes'))+
       cameraButton('zoom-out',this.t('缩小','Zoom out'),'−')+cameraButton('zoom-in',this.t('放大','Zoom in'),'+')+'</div></div>'+
@@ -194,12 +190,10 @@ class TraceMap {
       '<defs><radialGradient id="tm-sky"><stop stop-color="#385c86"/><stop offset="1" stop-color="#182f4b"/></radialGradient>'+
       '<radialGradient id="tm-globe-light" cx="32%" cy="28%" r="76%"><stop offset="0" stop-color="white" stop-opacity=".13"/><stop offset=".65" stop-color="#224b77" stop-opacity="0"/><stop offset="1" stop-color="#163859" stop-opacity=".30"/></radialGradient>'+
       ['in','out'].map(type=>'<marker id="sd-map-arrow-'+type+'" viewBox="0 0 8 8" refX="16" refY="4" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" class="tm-arrow-'+type+'"/></marker>').join('')+
-      '</defs><g data-tm-base></g><foreignObject data-tm-imagery x="0" y="0" pointer-events="none" aria-hidden="true" style="display:none">'+
-      '<canvas xmlns="http://www.w3.org/1999/xhtml" data-tm-satellite></canvas></foreignObject><g data-tm-map-labels></g><g data-tm-business></g></svg>'+
+      '</defs><g data-tm-base></g><g data-tm-map-labels></g><g data-tm-business></g></svg>'+
       '<div class="tm-mapfoot"><div class="tm-pin-legend">'+Object.entries(byType).map(([key,label])=>'<span><i class="tm-symbol '+key+'"></i>'+label+'</span>').join('')+'</div>'+
       '<span>'+help+'</span><span class="tm-position" title="'+this.t('视图中心','View centre')+'"></span><span class="tm-attribution">Natural Earth</span></div>'+
-      '<div class="tm-imagery-panel" hidden></div></div><div data-tm-note></div><div data-tm-details></div>';
-    this.imagery=new SatelliteView(this.root,this.lang,imageryDraft);
+      '</div><div data-tm-note></div><div data-tm-details></div>';
     this.navigation=bindGlobeNavigation(this.root.querySelector('[data-tm-map]'),{
       getView:()=>this.prefs.camera??this.camera,
       setView:next=>this.setCamera(next)
@@ -306,7 +300,6 @@ class TraceMap {
       this.root.querySelector('.tm-position').textContent=Math.abs(lat).toFixed(precision)+'°'+(lat<0?'S':'N')+' · '+Math.abs(lon).toFixed(precision)+'°'+(lon<0?'W':'E');
       this.backgroundKey=backgroundKey;
     }
-    this.imagery.update(this.camera,width,height);
     this.root.querySelector('[data-tm-camera="zoom-out"]').disabled=zoom<=1;
     this.root.querySelector('[data-tm-camera="zoom-in"]').disabled=zoom>=MAX_GLOBE_ZOOM;
     const markers=[];
@@ -396,7 +389,6 @@ export function closeTraceMap(){
 export function renderTraceMap(root, data, options = {}) {
   const sku=options.sku||'';
   const viewKey=JSON.stringify([sku,...['sales','inventory','supply'].map(key=>data.source_scopes?.[key]?.id)]);
-  const imageryDraft=activeMount?.sku===sku ? activeMount.imagery?.openDraft() : undefined;
   if (!views.has(viewKey)) views.set(viewKey,{ warehouse:null,supplier:null,destination:null,tab:'shipments',selected:null });
   if (activeMount?.root !== root) {
     const open=options.focus && activeMount?.sku===sku?activeMount.openFilter:null;
@@ -404,5 +396,5 @@ export function renderTraceMap(root, data, options = {}) {
     activeMount=new TraceMap(root,views.get(viewKey),open);
   }
   activeMount.prefs=views.get(viewKey);
-  activeMount.update(data,options,imageryDraft);
+  activeMount.update(data,options);
 }
