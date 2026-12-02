@@ -21,6 +21,22 @@ CREATE TABLE IF NOT EXISTS quotes (
     unit_price numeric(30,18) NOT NULL CHECK (unit_price > 0),
     currency text NOT NULL DEFAULT 'HKD', PRIMARY KEY(supplier_id,sku)
 );
+CREATE SEQUENCE IF NOT EXISTS ai_log_no;
+
+-- Log of AI suggestion follow/override decisions. No foreign keys: must not block product/location deletion or demo reset.
+CREATE TABLE IF NOT EXISTS ai_suggestion_log (
+    id text PRIMARY KEY DEFAULT ('AIL-' || nextval('ai_log_no')::text),
+    sku text NOT NULL,
+    warehouse_id text NOT NULL,
+    suggestion_kind text NOT NULL DEFAULT 'purchase',
+    suggested_qty numeric(30,18) NOT NULL CHECK (suggested_qty >= 0),
+    decision text NOT NULL CHECK (decision IN ('followed','overridden')),
+    actual_qty numeric(30,18),
+    note text NOT NULL DEFAULT '',
+    context jsonb NOT NULL DEFAULT '{}',
+    created_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX IF NOT EXISTS ai_log_created ON ai_suggestion_log(created_at DESC);
 """
 
 # Local key registries allow normal foreign keys in otherwise independent databases.
