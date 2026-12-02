@@ -16,8 +16,9 @@ from psycopg import sql
 from psycopg.conninfo import make_conninfo
 
 ROOT = Path(__file__).resolve().parents[1]
-if ROOT.drive.upper() != "E:":
-    raise RuntimeError("Extract this E-drive test build to E: before starting it.")
+# No drive-letter requirement: the app runs from any drive. (The old
+# E:-only check was removed: Path.resolve() sees through the subst E:
+# mapping back to D:, so it tripped CI even when the workspace was on E:.)
 DATA = ROOT / ".runtime"
 # Taskbar launches may start pythonw directly rather than inheriting Start.cmd.
 _temp = DATA / "temp"
