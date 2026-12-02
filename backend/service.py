@@ -263,7 +263,7 @@ def answer(question):
 
 
 def run_service(config):
-    from . import receiving_review, quote_check, delivery_impact
+    from . import receiving_review, quote_check, delivery_impact, ai_log
     from . import decision_records, decision_settings
     from . import writeback
     from . import price_analysis, stock_control, market_connection, quote_versions
@@ -384,6 +384,7 @@ def run_service(config):
     app.include_router(market_connection.router)
     app.include_router(connections.router)
     app.include_router(domain.router, dependencies=local_only)
+    app.include_router(ai_log.router, dependencies=local_only)
     app.include_router(data_export.router, dependencies=local_only)
     app.include_router(quote_import.router, dependencies=[Depends(quote_versions.local_read)])
     app.include_router(quote_versions.router)
