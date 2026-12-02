@@ -100,6 +100,17 @@
 
 ---
 
+## J. 演示数据、重置与角标（Phase 3，`backend/domain.py`、`backend/connections.py`、`web/app.js`）
+
+| 编号 | 检查点 | 期望 | 验证方式 | 状态 |
+|---|---|---|---|---|
+| J-01 | 种子规模 | 启动后供应商 28、SKU 31、报价 35、采购行 20、收货 37、订单 30 | Windows 启动后数行数 | 未验证 |
+| J-02 | 订单全部可发 | 30 订单全部 shipped，无 shortage pending；销量历史铺满最近 12 周 | 启动后查 orders 状态 + weeklySales | 未验证 |
+| J-03 | 采购行结构 | 4 逾期 / 6 临近 7 天内 / 10 未来 1–6 周；11/20 行有部分收货（po_receipts，链接量 < 采购量） | 查 purchase_lines + po_receipts | 未验证 |
+| J-04 | 一键重置 | POST /api/demo/reset 调两次，计数稳定（采购行 20、批次 37、订单 30、报价 35）；用户自录行存活 | CI 调接口两次 + 插一行用户数据再重置 | 未验证 |
+| J-05 | 角标可见 | 有演示数据时顶栏品牌旁 + 数据库页均显示「演示数据」/ Demo data；中英切换后文案对应 | 浏览器各页检查 | 未验证 |
+| J-06 | 重置按钮 | 数据库页按钮可用；无演示数据或 writesBlocked 时禁用；点击先确认，成功后刷新并提示计数 | 浏览器检查 | 未验证 |
+
 ## 备注
 
 - 本清单初版值取自 `tests/database_cases.py`、`quote_check.examples()`、
