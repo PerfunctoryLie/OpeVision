@@ -129,7 +129,9 @@ Linux 本机跑不了应用与数据库测试。
 - **原因**：只有 `expected_date ≥ today` 的采购行才进供应队列；逾期在途既不算在手、
   也不算未来到货。两处口径一致但都偏保守。
 - **处理**：Daniel 2026-12-02 19:42 已定：**逾期在途计入供应，但要标记好在途多少**（按今天计入，并在报告/界面标出在途量）。
-- **状态**：已定口径，修复中（DeepSeek 写代码）。
+- **实现**：逾期在途按今天计入供应；`make_report` 返回 `overdue_in_transit_qty`；前端 `arrivalSchedule` 返回 `overdue`/`undated` 标记，逾期重置到今天，缺日期单独排除；修改文件：`backend/delivery_impact.py`、`web/decision-planning-model.js`、`web/decision-planning.js`、`docs/acceptance-tests.md`、`tests/planning.mjs`（新增逾期用例）。
+- **测试**：本地验证通过：py_compile 通过；coverage() 手算复核 D-04（缺口 0、齐套 D、在途逾期 100）及缺日期排除/准时到货两例；`node --test tests/planning.mjs` 10/10 通过（含新增逾期用例）。未提交，待 Daniel 网页上传触发 CI。
+- **状态**：已修复，待 CI 验证
 
 ## B-11 — 齐套日 readyDay 目标值口径（C70，已调查：不是确认的 bug，需 Daniel 定语义）
 
