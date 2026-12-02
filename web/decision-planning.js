@@ -28,7 +28,7 @@ function grouped(rows) {
 export function mountPlanning(host, ctx) {
   const {data, records, t} = ctx;
   let settings = ctx.settings || {}, tab='list', filter='week', busy=false, message='';
-  let selected, supplier, lastReplay=null, cutoff='', replayGeneration=0;
+  let selected, supplier, lastReplay=null, cutoff='', replayGeneration=0; let logRows=null, logSku='', logError='', logBusy=false;
   const now = Date.now(), today = calendarDay(now);
   const fmt = value => value == null ? '—' : Number(value).toLocaleString(ctx.lang==='en'?'en-HK':'zh-HK',{maximumFractionDigits:2});
   const loc = id => data.locations.find(row=>row.id===id)?.name || id;
@@ -190,9 +190,54 @@ export function mountPlanning(host, ctx) {
       input('cutoff',t('回放日期（香港当日零时）','Replay date (Hong Kong midnight)'),cutoff||isoDay(today-7),'type="date" required max="'+isoDay(today)+'"')+
       submit(t('回放','Run replay')))+note(t('按当时已记录的订单版本、收货、发货、更正及盘点重建库存。采购行和收货关联按创建时间截断。沿用当前采购参数，历史订单按创建日到期，不回填后设交期。','Reconstruct opening stock from dated receipts, shipments, corrections and counts; use order revisions, purchase lines and receipt links known by then. Current purchasing assumptions are applied. Historical orders are due on creation; later due-date assumptions are excluded.'))+out);
   }
+const ts = iso => { const d=new Date(iso); return Number.isNaN(+d)?'—':d.toLocaleString(ctx.lang==='en'?'en-GB':'zh-HK',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}); };
+function logPanel(){
+  const p=pairs.get(selected);
+  if(!p) return sheet(t('AI 提示记录','AI suggestion log'),note(t('请先选择商品及仓库。','Select a product and warehouse first.')));
+  const r=projection(p);
+  const suggestion=sheet(t('当前采购建议','Current purchasing suggestion'),
+    '<p>'+escape(p.sku)+' · '+escape(loc(p.warehouse))+'</p>'+
+    note(t('建议采购 ','Suggested units ')+fmt(r.quantity)+' · '+t('最晚下单日 ','Order by ')+asDate(r.deadline)+' · '+t('首次缺货量 ','First shortfall ')+fmt(r.firstShort?.gap??0)+' · '+t('采购缺口 ','Net requirement ')+fmt(r.gap)) +
+    '<div class="filter-bar">'+input('log-actual',t('实际订购量（件，可空）','Actual ordered units (optional)'),'','type="number" min="0" step="1"')+input('log-note',t('备注（可选）','Note (optional)'),'','type="text" maxlength="120"')+'</div>'+
+    '<div class="align-row">'+button('log-follow',t('采纳建议','Follow suggestion'),p.key)+' '+button('log-override',t('不采纳','Override'),p.key)+'</div>');
+  let list='';
+  if(logRows===null && !logError){
+    if(!logBusy){
+      logBusy=true;
+      logSku=p.sku;
+      ctx.api('/api/ai/log?'+new URLSearchParams({sku:p.sku,limit:100})).then(result=>{
+        logBusy=false;
+        if(!host.isConnected||tab!=='log'||logSku!==p.sku)return;
+        logRows=result.rows||[];
+        render();
+      }).catch(err=>{
+        logBusy=false;
+        if(!host.isConnected||tab!=='log')return;
+        logError=err.message;
+        render();
+      });
+    }
+    list=note(t('正在读取记录…','Loading log…'));
+  } else if(logError){
+    list='<p class="error-text" role="alert">'+escape(logError)+'</p>';
+  } else {
+    list=logRows.length?table(
+      [t('时间','Time'),t('商品 / 仓库','Product / warehouse'),t('建议','Suggestion'),t('决定','Decision'),t('实际订购','Actual ordered'),t('备注','Note')],
+      logRows.map(row=>[
+        ts(row.created_at),
+        row.sku+' · '+loc(row.warehouse_id),
+        row.suggestion_kind+' '+fmt(row.suggested_qty),
+        row.decision==='followed'?t('采纳','Followed'):t('不采纳','Overridden'),
+        row.actual_qty==null?'—':fmt(row.actual_qty),
+        row.note||''
+      ].map(cell))
+    ):note(t('暂无记录。','No records yet.'));
+  }
+  return sheet(t('AI 提示记录','AI suggestion log'),selector()+suggestion+list);
+}
   function render() {
-    const tabs=[['list',t('本周采购','Purchasing')],['disruption',t('停供模拟','Disruption')],['segments',t('SKU 分层','SKU segments')],['margins',t('边际备货','Marginal stock')],['replay',t('历史回放','Replay')]];
-    const views={list:actionList,disruption:disruptionPanel,segments:segmentation,margins:marginalPanel,replay:replayPanel};
+    const tabs=[['list',t('本周采购','Purchasing')],['disruption',t('停供模拟','Disruption')],['segments',t('SKU 分层','SKU segments')],['margins',t('边际备货','Marginal stock')],['replay',t('历史回放','Replay')],['log',t('提示记录','AI log')]];
+    const views={list:actionList,disruption:disruptionPanel,segments:segmentation,margins:marginalPanel,replay:replayPanel,log:logPanel};
     host.innerHTML='<div class="flow"><div class="filter-bar">'+select('planView',t('规划分析','Planning analysis'),tabs.map(([id,label])=>option(id,label,tab)).join(''))+'</div><div role="status" class="subline" data-plan-status>'+escape(message)+'</div>'+views[tab]()+'</div>';
   }
   function setBusy(value) {
@@ -223,6 +268,26 @@ export function mountPlanning(host, ctx) {
     if(b.dataset.plan==='detail'){selected=p.key;render();host.querySelector('select[name="pair"]')?.scrollIntoView({block:'nearest'});}
     if(b.dataset.plan==='inbound')ctx.openDecision('ledger',{sku:p.sku,warehouse:p.warehouse});
     if(b.dataset.plan==='cost'){const r=projection(p);ctx.openDecision('sourcing',{sku:p.sku,warehouse:p.warehouse,gap:r.gap,quantity:r.quantity});}
+    if(b.dataset.plan==='log-follow'||b.dataset.plan==='log-override'){
+      const r=projection(p);
+      const actualInput=host.querySelector('input[name="log-actual"]');
+      const noteInput=host.querySelector('input[name="log-note"]');
+      const actual=actualInput&&actualInput.value!==''?Number(actualInput.value):null;
+      const decision=b.dataset.plan==='log-follow'?'followed':'overridden';
+      logBusy=true;
+      ctx.api('/api/ai/log','POST',{sku:p.sku,warehouse_id:p.warehouse,suggestion_kind:'purchase',suggested_qty:r.quantity,decision,actual_qty:actual,note:noteInput?noteInput.value:'',context:{deadline:r.deadline,first_shortfall_day:r.firstShort?.day??null,first_shortfall_qty:r.firstShort?.gap??0,net_requirement:r.gap,on_hand:p.onHand??0}}).then(()=>{
+        logBusy=false;
+        logRows=null;
+        logError='';
+        message=t('已记录：','Recorded: ')+(decision==='followed'?t('采纳建议','followed the suggestion'):t('未采纳建议','overrode the suggestion'));
+        render();
+      }).catch(err=>{
+        logBusy=false;
+        message=err.message;
+        render();
+      });
+      return;
+    }
   };
   host.onsubmit=async e=>{
     e.preventDefault();
