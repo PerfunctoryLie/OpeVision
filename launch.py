@@ -130,7 +130,12 @@ def start_service():
     DATA.mkdir(parents=True, exist_ok=True)
     logfile = DATA / "service.log"
     with logfile.open("ab") as log:
-        process = subprocess.Popen([sys.executable, "-X", "utf8", "-u", str(ROOT / "launch.py"), "serve"],
+        # Frozen executable: sys.executable is the app exe; no launch.py exists.
+        if getattr(sys, "frozen", False):
+            child_cmd = [sys.executable, "serve"]
+        else:
+            child_cmd = [sys.executable, "-X", "utf8", "-u", str(ROOT / "launch.py"), "serve"]
+        process = subprocess.Popen(child_cmd,
                                    cwd=ROOT, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
                                    creationflags=HIDDEN | subprocess.CREATE_NEW_PROCESS_GROUP)
     deadline = time.monotonic() + START_TIMEOUT
