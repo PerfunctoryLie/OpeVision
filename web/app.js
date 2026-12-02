@@ -201,7 +201,7 @@ function chrome(){
   document.documentElement.lang=ui.lang==='zh'?'zh-CN':'en';
   document.title=`OpeVision · ${t('供应链工作台','Supply chain workspace')}${windowMarker}`;
   document.body.dataset.page=ui.page; document.body.classList.toggle('chat-open',ui.open);
-  $('#topbar').innerHTML=`<div class="brand"><img class="brand-mark" src="./brand/opevision-mark.png" alt=""><span class="brand-name">Ope<span>Vision</span></span><span class="brand-caption">${t('供应链工作台','Supply chain workspace')}</span></div><div class="header-tools">${btn('refresh',t('刷新','Refresh'),{ico:'refresh',cl:'tool'})}<button id="language" type="button" class="tool" data-act="language" aria-label="${t('Switch to English','切换到中文')}">${icon('language')}${t('EN','中文')}</button>${btn('toggle-chat',t('数据助手','Assistant'),{ico:'assistant',cl:'tool header-ai',extra:`aria-expanded="${ui.open}" aria-controls="assistant"`})}</div>`;
+  $('#topbar').innerHTML=`<div class="brand"><img class="brand-mark" src="./brand/opevision-mark.png" alt=""><span class="brand-name">Ope<span>Vision</span></span><span class="brand-caption">${t('供应链工作台','Supply chain workspace')}</span>${ui.data?.demo_data?tag(t('演示数据','Demo data'),true):''}</div><div class="header-tools">${btn('refresh',t('刷新','Refresh'),{ico:'refresh',cl:'tool'})}<button id="language" type="button" class="tool" data-act="language" aria-label="${t('Switch to English','切换到中文')}">${icon('language')}${t('EN','中文')}</button>${btn('toggle-chat',t('数据助手','Assistant'),{ico:'assistant',cl:'tool header-ai',extra:`aria-expanded="${ui.open}" aria-controls="assistant"`})}</div>`;
   renderNavigation();
   status();
 }
@@ -499,7 +499,8 @@ function databasesView(){
         ${(!removed&&ui.data)?`<span class="muted">${n(ui.data[tableName].length)} ${label}</span>`:''}
         ${btn('open-source',t('打开','Open'),{id,disabled:!c||removed||!ui.data})}
         ${btn('change-db',removed?t('恢复','Restore'):t('移除','Remove'),{id,disabled:!c,cl:'quiet'})}</div>`;
-    }).join(''));
+    }).join(''))+
+    sheet(t('演示数据','Demo data'),`<div class="stack"><p class="muted">${t('当前数据为演示数据（合成数据），可一键恢复到初始状态。','The current data is synthetic demo data and can be restored to its initial state with one click.')} ${ui.data?.demo_data?tag(t('演示数据','Demo data'),true):''}</p><div>${btn('reset-demo',t('重置演示数据','Reset demo data'),{cl:'secondary',disabled:!ui.data?.demo_data||writesBlocked()})}</div></div>`);
 }
 
 function actionContext(){
@@ -760,7 +761,7 @@ async function refresh(force=false){
     ui.netError='';ui.stamp=stamp;ui.data=data;ui.readAt=new Date().toISOString();
     if(!data.products.some(p=>p.sku===ui.sku)&&!data.unmapped_skus?.includes(ui.sku))
       ui.sku=data.products[0]?.sku||data.unmapped_skus?.[0]||'';
-    if(changed){renderPage(); if(!ui.open||!$('#conversation')||!ui.sending)renderAI();
+    if(changed){chrome();renderPage(); if(!ui.open||!$('#conversation')||!ui.sending)renderAI();
       else $('#conversation').innerHTML=assistantMessages();}
     else if(refreshPlanMetrics)void refreshPlanMetrics();
     status();
@@ -982,6 +983,23 @@ document.addEventListener('click',e=>{
     case 'recover-ai':
       if(window.confirm(t('清除所有旧模型配置和密钥？之后需重新填写。','Clear all saved model settings and keys? You will need to enter them again.')))void restoreConnection('ai',true,true);
       break;
+    case 'reset-demo': {
+      if(!ui.data?.demo_data||writesBlocked())break;
+      if(!window.confirm(t('将删除所有演示数据并恢复到初始状态。您自己录入的数据不会被删除。确定继续吗？','This deletes all demo data and restores the initial state. Data you entered yourself will not be deleted. Continue?')))break;
+      (async()=>{
+        try{
+          const result=await api('/api/demo/reset','POST');
+          await refresh(true);
+          const c=result.counts||{};
+          notify(`演示数据已重置：采购单 ${c.purchase_lines??0} 行、批次 ${c.lots??0} 个、销售单 ${c.orders??0} 个、报价 ${c.quotes??0} 个。`,`Demo data reset: ${c.purchase_lines??0} purchase lines, ${c.lots??0} lots, ${c.orders??0} orders, ${c.quotes??0} quotes.`);
+          renderPage();
+        }catch(err){
+          notify(t('重置失败：','Reset failed: ')+err.message,'Reset failed: '+err.message,true);
+          renderPage();
+        }
+      })();
+      break;
+    }
     case 'toggle-export-menu':exportMenuOpen=!exportMenuOpen;syncExportPicker();break;
     case 'export-databases':void exportDatabases();break;
     case 'dismiss':ui.notice=null;renderPage();break;
