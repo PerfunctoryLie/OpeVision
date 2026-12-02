@@ -47,8 +47,16 @@ def coverage(orders, receipts, on_hand, today):
     arrivals = defaultdict(int)
     arrivals[today] = on_hand
     for po in receipts:
-        if po["expected_date"] is not None and po["expected_date"] >= today:
-            arrivals[po["expected_date"]] += po["open_qty"]
+        expected = po["expected_date"]
+        if expected is None:
+            continue
+        qty = po.get("open_qty") or 0
+        if not qty > 0:
+            continue
+        if expected < today:
+            arrivals[today] += qty
+        else:
+            arrivals[expected] += qty
     supply = deque([day, qty] for day, qty in sorted(arrivals.items()) if qty)
     result = {}
     for order in sorted(orders, key=lambda o: (o["need_date"],o["created_at"],o["id"])):
@@ -70,6 +78,18 @@ def coverage(orders, receipts, on_hand, today):
                 supply[0][1] -= taken
         result[order["id"]] = (missing,ready)
     return result
+
+
+def overdue_in_transit_qty(receipts, today):
+    """Return total open_qty of dated in-transit receipts overdue as of today."""
+    total = 0
+    for po in receipts:
+        expected = po.get("expected_date")
+        if expected is not None and expected < today:
+            qty = po.get("open_qty") or 0
+            if qty > 0:
+                total += qty
+    return total
 
 
 def make_report(request, today, purchases, orders, stocks):
@@ -129,7 +149,8 @@ def make_report(request, today, purchases, orders, stocks):
     affected.sort(key=lambda a:(not a["worse"],a["need_date"],a["id"]))
     return jsonable_encoder({"kind":request.kind,"as_of":today,"evidence":request.evidence.strip(),
         "supplier_id":request.supplier_id if request.kind=="outage" else changes[0]["supplier_id"],
-        "weeks":request.weeks if request.kind=="outage" else None,"changes":changes,"orders":affected,"transfers":transfers})
+        "weeks":request.weeks if request.kind=="outage" else None,"changes":changes,"orders":affected,"transfers":transfers,
+        "overdue_in_transit_qty":overdue_in_transit_qty(purchases, today)})
 
 
 def read_inputs(sales, inventory, due_dates, request, today):
