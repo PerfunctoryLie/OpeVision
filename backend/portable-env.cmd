@@ -1,8 +1,4 @@
 @echo off
-if /i not "%~d0"=="E:" (
-  echo Extract OpeVision to E: before starting it.
-  exit /b 1
-)
 set "SUPPLYDESK_HOME=%CD%\.runtime"
 set "TEMP=%SUPPLYDESK_HOME%\temp"
 set "TMP=%TEMP%"
