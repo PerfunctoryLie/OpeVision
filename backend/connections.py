@@ -403,6 +403,126 @@ def state(request: WebRequest):
     return snapshot
 
 
+@router.get("/health/detail")
+def health_detail():
+    from . import ai_connections, domain
+    from . import BUILD_VERSION
+    from .runtime import PORT, PGPORT, URL, workspace_path_id
+    from fastapi import HTTPException
+
+    settings = load()
+    source_order = ["supply", "sales", "inventory"]
+    table_map = {
+        "supply": ["products", "locations", "quotes"],
+        "sales": ["orders"],
+        "inventory": ["lots"],
+    }
+
+    ok = True
+    databases = []
+
+    for name in source_order:
+        row = settings.get(name) or {}
+        removed = bool(row.get("removed", False))
+        mode = row.get("mode")
+
+        if removed:
+            databases.append({
+                "name": name,
+                "mode": "removed",
+                "status": "removed",
+                "rows": None,
+                "error": None,
+            })
+            continue
+
+        if mode == "api":
+            databases.append({
+                "name": name,
+                "mode": "external",
+                "status": "external",
+                "rows": None,
+                "error": None,
+                "url": row.get("url"),
+            })
+            continue
+
+        entry = {
+            "name": name,
+            "mode": "local",
+            "status": "ok",
+            "rows": {},
+            "error": None,
+        }
+
+        try:
+            with domain.connect(name) as conn:
+                with conn.transaction():
+                    conn.execute("SET LOCAL statement_timeout = '3s'")
+                    for table in table_map[name]:
+                        cursor = conn.execute(f"SELECT count(*) AS count FROM {table}")
+                        result = cursor.fetchone()
+                        entry["rows"][table] = result["count"] if result is not None else 0
+        except Exception as exc:
+            entry["status"] = "error"
+            entry["rows"] = None
+            entry["error"] = str(exc)[:200]
+            ok = False
+
+        databases.append(entry)
+
+    demo_data = False
+    supply_entry = databases[0]
+    if supply_entry["mode"] == "local" and supply_entry["status"] == "ok":
+        try:
+            with domain.connect("supply") as conn:
+                with conn.transaction():
+                    conn.execute("SET LOCAL statement_timeout = '3s'")
+                    cursor = conn.execute(
+                        "SELECT count(*) AS count FROM locations WHERE id = ANY(%s)",
+                        [list(domain.SEED_SUPPLIER_IDS)],
+                    )
+                    result = cursor.fetchone()
+                    demo_data = bool(result and result["count"] > 0)
+        except Exception:
+            demo_data = False
+
+    ai = {
+        "mode": "unavailable",
+        "model": None,
+        "label": None,
+        "has_key": False,
+        "recovery_required": False,
+    }
+
+    try:
+        config = ai_connections.current()
+        public = ai_connections.public(config) or {}
+        ai = {
+            "mode": public.get("mode", "unavailable"),
+            "model": public.get("model"),
+            "label": public.get("label"),
+            "has_key": public.get("has_key", False),
+            "recovery_required": public.get("recovery_required", False),
+        }
+    except HTTPException:
+        pass
+    except Exception:
+        pass
+
+    return {
+        "ok": ok,
+        "version": BUILD_VERSION,
+        "port": PORT,
+        "pg_port": PGPORT,
+        "url": URL,
+        "workspace": workspace_path_id(),
+        "databases": databases,
+        "demo_data": demo_data,
+        "ai": ai,
+    }
+
+
 @router.post("/demo/reset")
 def reset_demo():
     """One-click reset of the demo/seed data to its initial state. Local only."""
