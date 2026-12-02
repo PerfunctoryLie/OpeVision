@@ -155,3 +155,39 @@ Linux 本机跑不了应用与数据库测试。
   改金额链路涉及前后端多处，列入后续阶段，不在今晚范围。
 - **状态**：待处理（后续阶段）。
 
+## Phase 3 — 演示数据扩展 + 一键重置 +「演示数据」角标（2026-12-02 晚）
+
+- **内容**：种子数据从 2 供应商/1 SKU 扩到 **28 供应商、31 SKU、35 报价、20 采购行、37 收货、30 订单**。
+  三条线：WPT（阀门/化工/机械港口设备）、AGATA（小家具/餐具/收纳/厨具/灯具/地毯/抱枕）、
+  其他（包装/紧固件/纺织/电子配件）。拿货价约为售价 1/3（报价行尾注零售价）。
+  采购行 4 逾期/6 临近（7 天内）/10 未来 1–6 周；订单覆盖最近 12 周；11/20 采购行有部分收货（po_receipts）。
+- **结构**：`backend/domain.py` 新增 `SEED_*` 数据表、`SEED_SUPPLIER_IDS`/`SEED_SKU_IDS`、`seed_request_ids()`；
+  原 `initialize()` 的种子插入拆为 `_seed_catalog()`（产品/地点/报价）与 `_seed_transactions()`（采购行/收货/订单），
+  订单按 `days_ago` 回填 `created_at`（订单与 order_events 一并回填，销量历史才能铺满 12 周）。
+- **重置**：新增 `reset_demo_data()`（按外键安全顺序删种子行：lot_movements→shipments→po_receipts→
+  采购相关子表→lot_costs/stock_counts→purchase_lines→lots；order_events/corrections/sale_prices→orders；
+  quote_publications/versions→quotes；再调 `_seed_catalog()`+`_seed_transactions()` 重播）与
+  `POST /api/demo/reset`（`backend/connections.py`，router 前缀已是 `/api`，故路径写 `/demo/reset`）。
+  只删种子行（`_seed_key` 稳定 ID / 种子 (supplier,sku) 对），用户自录数据不动。
+- **角标**：`domain.read_state()` 返回 `demo_data` 布尔值（任一 种子供应商或 SKU 在库即 true）；
+  顶栏品牌旁（`web/app.js` chrome()）与数据库页各加 `tag(t('演示数据','Demo data'),true)`；
+  `refresh()` 变化分支补调 `chrome()`，否则首屏加载后角标不出（`ui.data` 在首次 chrome() 时还是空）。
+  数据库页新增「演示数据」sheet + 重置按钮（无演示数据或 writesBlocked 时禁用），点击先 `window.confirm` 再调接口，成功后 `refresh(true)` 并 notify 计数。
+- **数据一致性修补（我亲查亲修，非 DeepSeek 原出）**：DeepSeek 第一版订单/收货是各写各的，
+  22/35 个（仓库，SKU）组合订了货却没库存（只有 8 单能发货）。我补了 22 行覆盖收货（按缺口+缓冲算量），
+  现 30 单全有库存可发、剩余库存均为正；po_receipts 链接经模拟验证 11/20 行部分收货、链接量均 < 采购量。
+- **DeepSeek 花费**：v4-pro 共 6 次调用、约 101,274 tokens（约 ¥1.1–1.8，按 B-10 的 ¥0.3–0.5/27,838 tokens 折算）。
+  其中两次大提示词调用（Call 1、Call 1b）各烧掉 20,000 reasoning tokens、content 为空（`finish_reason=length`），
+  合计浪费约 49,483 tokens（约 ¥0.5–0.9）。教训与 B-09 一致：**大任务必须拆小**——
+  拆成纯数据表（Call 1a、1b1）后一次成功；含完整 `initialize()` 重写的长提示词必烧空。
+- **纠正 DeepSeek 的两处错**：(1) Call 3 重写了整个 `databasesView()`，凭空编了不存在的 `ui.data.sources` 结构——
+  只取了它的演示 sheet，保留原函数原样；(2) Call 3 的成功 notify 写成 `notify(t(zh,en))` 单参数，
+  而 `notice()` 渲染的是 `t(notice.zh, notice.en)`，英文下会显示 undefined——已改回 `notify(zh, en)` 双参数。
+  另：Call 2 用了 `pg_advisory_lock`（会话级），已按代码库惯例改回 `pg_advisory_xact_lock`。
+- **测试**：`python -m py_compile backend/domain.py backend/connections.py` 通过；`node --check web/app.js` 通过；
+  `node --test tests/planning.mjs` 10/10 通过。`web/app.js` 原文件是 CRLF，Python 写入时一度整文件转 LF（diff 2142 行），已转回 CRLF，diff 只剩 21 增 3 删。
+- **待 Windows CI 验证**：启动后种子行数（28/31/35/20/37/30）；30 订单全部 shipped（无 shortage pending）；
+  `POST /api/demo/reset` 调两次、计数稳定、用户自录行存活；`(supplier_id,sku)=ANY(复合数组)` 的 psycopg 3 适配；
+  顶栏角标各页可见、数据库页重置按钮可用。
+- **状态**：已实现并本地验证，未提交，待 CI 验证。
+
