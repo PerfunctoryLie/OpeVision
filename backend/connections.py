@@ -403,6 +403,13 @@ def state(request: WebRequest):
     return snapshot
 
 
+@router.post("/demo/reset")
+def reset_demo():
+    """One-click reset of the demo/seed data to its initial state. Local only."""
+    counts = domain.reset_demo_data()
+    return {"ok": True, "counts": counts}
+
+
 @binding_routes.get("")
 def get_connections():
     return describe(load())
