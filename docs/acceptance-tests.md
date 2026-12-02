@@ -111,6 +111,23 @@
 | J-05 | 角标可见 | 有演示数据时顶栏品牌旁 + 数据库页均显示「演示数据」/ Demo data；中英切换后文案对应 | 浏览器各页检查 | 未验证 |
 | J-06 | 重置按钮 | 数据库页按钮可用；无演示数据或 writesBlocked 时禁用；点击先确认，成功后刷新并提示计数 | 浏览器检查 | 未验证 |
 
+## K. 卫星移除、健康检查、AI 采纳/不采纳记录（Phase 4）
+
+| 编号 | 检查点 | 期望 | 验证方式 | 状态 |
+|---|---|---|---|---|
+| K-01 | 卫星地图已移除 | `web/satellite-*.js`、`web/geo/SATELLITE-SOURCES.txt`、`web/geo/maptiler-logo.svg` 不存在；全仓 grep satellite 只剩 work-log 历史记录 | 文件清单 + grep | 本地已验证（文件已删、grep 干净） |
+| K-02 | trace map 只剩 d3 地球仪 | 轨迹地图正常显示 d3 粗糙地球仪，无卫星图层切换、无 imagery 面板 | 浏览器检查 | 未验证 |
+| K-03 | 健康页可达 | 导航有「健康检查」/ Health check 入口，点开显示三张 sheet（应用 / 数据库 / AI） | 浏览器检查 | 未验证 |
+| K-04 | 健康页应用信息 | 显示版本号 0.0.1、端口、URL、工作区；中英切换后文案对应 | 浏览器检查 | 未验证 |
+| K-05 | 健康页数据库状态 | 三个库均 ok 并显示各表行数；有演示数据时显示「演示数据」角标 | 浏览器检查 | 未验证 |
+| K-06 | 健康页 AI 状态 | 显示 AI 模式/模型/标签、密钥是否已配；需 recovery 时显示警告 | 浏览器检查 | 未验证 |
+| K-07 | 健康端点 | `GET /api/health/detail` 返回 ok=true、version、databases、demo_data=true、ai 段 | CI 调接口 | 未验证 |
+| K-08 | 健康端点容错 | 停用一个数据库后端点仍返回（该库 status error、顶层 ok=false），不报 500 | CI 停库后调接口 | 未验证 |
+| K-09 | AI 记录采纳 | 决策规划页「提示记录」tab 点「采纳建议」，`GET /api/ai/log?sku=…` 出现 decision=followed 的行，含 suggested_qty、context（deadline、首次缺货日/量、net_requirement、on_hand） | 浏览器 + 查表 | 未验证 |
+| K-10 | AI 记录不采纳 | 点「不采纳」并填实际订购量与备注，记录 decision=overridden、actual_qty、note 正确 | 浏览器 + 查表 | 未验证 |
+| K-11 | AI 记录持久 | 记录写入 supply 库的 ai_suggestion_log，重启应用后仍在；最新在前 | 重启后查表 | 未验证 |
+| K-12 | 记录不挡删除/重置 | 删除产品或仓库、或一键重置演示数据时不被 ai_suggestion_log 的外键挡住（该表无外键） | 删产品/仓库、调 reset 后检查 | 未验证 |
+
 ## 备注
 
 - 本清单初版值取自 `tests/database_cases.py`、`quote_check.examples()`、
