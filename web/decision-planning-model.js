@@ -57,12 +57,16 @@ export function segmentSkus(products, orders, now) {
 
 function arrivalSchedule(lines, today, disruption) {
   const arrivals = new Map();
-  let overdue = 0, affected = 0, next = null;
+  let overdue = 0, undated = 0, affected = 0, next = null;
   for (const line of lines) {
     const quantity = Number(line.open_qty);
     if (!(quantity > 0)) continue;
     let due = parseDate(line.expected_date);
-    if (!Number.isFinite(due) || due < today) { overdue += quantity; continue; }
+    if (!Number.isFinite(due)) { undated += quantity; continue; }
+    if (due < today) {
+      overdue += quantity;
+      due = today;
+    }
     if (disruption && line.supplier_id === disruption.vendor && due < today + disruption.pause * 7) {
       affected += quantity;
       if (disruption.action === 'remove') continue;
@@ -71,7 +75,7 @@ function arrivalSchedule(lines, today, disruption) {
     arrivals.set(due, (arrivals.get(due) || 0) + quantity);
     next = next === null ? due : Math.min(next, due);
   }
-  return {arrivals, next, overdue, affected};
+  return {arrivals, next, overdue, affected, undated};
 }
 
 /** Day-by-day within Monday buckets: same-day receipts, due orders, residual forecast, closing stock. */
@@ -158,7 +162,7 @@ export function projectPair({sku, warehouse, onHand, orders, lines, policy = def
   }
   return {sku, warehouse, today, onHand, history, stats, forecast, auto, safety, policy, weeks, firstShort,
     breach, deadline, gap, quantity: procurementQuantity(gap, policy.moq, policy.pack),
-    dueThisWeek: deadline !== null && deadline < start + 7, overdue: inbound.overdue, next: inbound.next,
+    dueThisWeek: deadline !== null && deadline < start + 7, overdue: inbound.overdue, undated: inbound.undated, next: inbound.next,
     affected: inbound.affected, shortages: shortages.filter(r => r.day < displayEnd)};
 }
 
