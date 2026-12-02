@@ -6,6 +6,7 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+if exist "OpeVision.exe" goto packaged
 if /I not "%~1"=="--no-browser" if exist "web\brand\opevision.ico" cscript.exe //nologo "backend\refresh_shortcut.vbs"
 if not exist ".venv\Scripts\python.exe" (
   python -m venv .venv
@@ -28,8 +29,13 @@ if not exist "node_modules\@embedded-postgres\windows-x64\native\bin\pg_ctl.exe"
 ".venv\Scripts\python.exe" -X utf8 launch.py start %*
 if errorlevel 1 goto fail
 exit /b 0
+
+:packaged
+if /I not "%~1"=="--no-browser" if exist "web\brand\opevision.ico" cscript.exe //nologo "backend\refresh_shortcut.vbs"
+"OpeVision.exe" start %*
+exit /b %errorlevel%
+
 :fail
 echo Failed to start OpeVision. See .runtime\service.log if available.
 pause
 exit /b 1
-
