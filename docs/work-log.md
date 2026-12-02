@@ -191,3 +191,58 @@ Linux 本机跑不了应用与数据库测试。
   顶栏角标各页可见、数据库页重置按钮可用。
 - **状态**：已实现并本地验证，未提交，待 CI 验证。
 
+## Phase 4（2026-12-02 晚）——卫星地图移除、健康检查页、AI 采纳/不采纳记录
+
+- **卫星地图移除（我亲手做，非 DeepSeek——机械删除手工更安全）**：删除 `web/satellite-layer.js`、
+  `web/satellite-view.js`、`web/satellite-sources.js`、`web/geo/SATELLITE-SOURCES.txt`、
+  `web/geo/maptiler-logo.svg`（仅卫星署名用，已成孤儿）。`web/trace-map.js` 删 SatelliteView import、
+  `this.imagery` 创建/更新/销毁、`imageryDraft` 透传、`<foreignObject data-tm-imagery>` 卫星画布、
+  空的 basemap-switch div、imagery-panel div、`focusedMapControl` 里的 `data-tm-basemap` /
+  `data-tm-image-key`；`web/trace-map.css` 删 basemap-switch、satellite、imagery-panel/row、
+  image-settings/form、`.tm-satellite-mode` 规则，`.tm-attribution img` 规则亦删，
+  pointer-events 规则只保留 `[data-tm-map-labels]`。d3 粗糙地球仪保留。
+  全仓 grep "satellite" 只剩 `docs/work-log.md:95` 的 B-07 历史记录（允许保留）。
+  `web/trace-map.js` 是 CRLF，已保留（400 行 CRLF），`node --check` 通过。
+- **健康检查后端**：`backend/connections.py` 新增 `GET /api/health/detail`（路由前缀 `/api`），
+  返回 `{ok, version, port, pg_port, url, workspace, databases, demo_data, ai}`。
+  逐源：removed → status removed；mode api → external（带 url）；local → 对主表做 `COUNT(*)`（3 秒
+  statement timeout，`SET LOCAL` 在 `conn.transaction()` 内），出错 → status error + 截断报错信息、
+  顶层 ok=false。demo_data 查种子供应商 id 是否在 supply 的 locations 里（supply 被删/外部/出错时为 False）。
+  AI 段用 `ai_connections.current()` + `public()`，出错给 unavailable 默认值，绝不含密钥材料。
+  端点对病态数据库和缺 AI 配置永不抛错。
+- **健康检查页**：`web/app.js` 新增 health 页（导航可达）：`ui.health`、pageDefs
+  `health:['pulse','健康检查','Health check','Health']`、pulse SVG 图标、renderPage 映射、
+  `openPage` 调 `loadHealth()`、`'load-health'` 点击重查、`loadHealth()` + `healthView()`。
+  三张 sheet：应用（版本/端口/URL/工作区）、数据库（逐库表 + 演示数据角标）、AI（模式/模型/标签/
+  密钥已配 + recovery 警告）。只读，无写操作。`web/app.js` 是 CRLF，已保留（1,131 行 CRLF），`node --check` 通过。
+  纠正 DeepSeek 一处错：它用的 `<p class="error">` / `<p class="bad">` 在 `web/styles.css` 里不存在，
+  已改成 `error-text` / `notice bad`。
+- **AI 采纳/不采纳记录后端**：`backend/schema.py` 的 SUPPLY 加 `ai_suggestion_log` 表（sequence `ai_log_no`，
+  id `'AIL-' || nextval('ai_log_no')::text`；sku / warehouse_id 为纯文本、**故意无外键**——
+  记录绝不能挡产品/仓库删除或演示重置；suggestion_kind 默认 'purchase'，suggested_qty numeric(30,18) >= 0，
+  decision CHECK IN ('followed','overridden')，actual_qty numeric，note 最长 500，context jsonb 默认 '{}'，
+  created_at；索引 `ai_log_created`）。新文件 `backend/ai_log.py`：路由前缀 `/api/ai/log`，
+  POST 写入（`domain.connect("supply")`，Jsonb 存 context）并返回行（Decimal→float，created_at→ISO）；
+  GET limit 夹 1..500、可按 sku 精确过滤、最新在前。`backend/service.py` 接线：
+  run_service import 加 ai_log，`app.include_router(ai_log.router, dependencies=local_only)`。
+  `service.py` 混合 CRLF/LF，改动处已恢复 CRLF（domain.router 行一度被我改成 LF，已修回）。
+- **AI 记录前端**：`web/decision-planning.js`（LF）新增「提示记录」tab：state 变量
+  `logRows/logSku/logError/logBusy`；tabs 加 `['log',t('提示记录','AI log')]`、views 加 `log:logPanel`；
+  `logPanel()`（`ts` 时间格式化 helper）：显示当前配对的建议（建议量/最晚下单日/首次缺货量/采购缺口），
+  「采纳建议」「不采纳」按钮 + 可选实际订购量与备注输入，GET `/api/ai/log?sku=…` 拉历史（最新在前，
+  有 async-load 守卫）；host.onclick 处理 `log-follow` / `log-override`，POST 到 `/api/ai/log`
+  （context 含 deadline、首次缺货日/量、net_requirement、on_hand），成功后刷新列表并提示。
+  纠正 DeepSeek 两处错：(1) 建议行用的 `esc()` 在本文件不存在（只有 `escape`），已改成 `escape()`；
+  (2) 历史表行未转义——本文件的 `table()` 只转义表头，行内值须自己转义（代码库惯例是 `.map(cell)`，
+  见第 68/141/145/153/169 行），已给 log 行加 `.map(cell)`。
+- **DeepSeek 花费**：v4-pro 共 4 次调用、48,789 tokens（Call 1 12,079；Call 2 11,942；Call 3 7,858；
+  Call 4 16,910，其中 reasoning 11,952——提示词里多处自我修正的说明让它想了很久）。
+  按 B-10 的单价折算约 ¥0.5–0.9。Phase 4 累计约 ¥0.5–0.9；今晚累计约 ¥2.1–3.4。
+- **测试**：`python -m py_compile backend/connections.py backend/schema.py backend/service.py backend/ai_log.py` 通过；
+  `node --check web/app.js web/decision-planning.js` 通过；trace-map.js 在 /tmp 副本上 `node --check` 通过；
+  `node --test tests/planning.mjs` 10/10 通过。种子数据与 B-10/C26-C70 逻辑未动。
+- **待 Windows CI 验证**：`GET /api/health/detail` 在真实启动下返回（版本 0.0.1、端口、三个库 ok + 行数、
+  demo_data true、AI 段）；健康页三张 sheet 渲染、重查按钮可用；`POST /api/ai/log` + `GET /api/ai/log`
+  往返；决策规划页「提示记录」tab 采纳/不采纳能记入并显示；trace map 只剩 d3 地球仪、仍可正常用；
+  停用一个数据库后健康页报 error 且顶层 ok=false（不 500）。
+- **状态**：已实现并本地验证，未提交，待 CI 验证。
