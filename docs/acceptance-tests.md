@@ -128,6 +128,17 @@
 | K-11 | AI 记录持久 | 记录写入 supply 库的 ai_suggestion_log，重启应用后仍在；最新在前 | 重启后查表 | 未验证 |
 | K-12 | 记录不挡删除/重置 | 删除产品或仓库、或一键重置演示数据时不被 ai_suggestion_log 的外键挡住（该表无外键） | 删产品/仓库、调 reset 后检查 | 未验证 |
 
+## L. 打包与安装（Phase 5，`opevision.spec`、`installer/opevision.iss`、`.github/workflows/windows-build.yml`）
+
+| 编号 | 检查点 | 期望 | 验证方式 | 状态 |
+|---|---|---|---|---|
+| L-01 | 中文安装路径首次启动 | 安装到 `D:\测试\OpeVision` 这类中文路径，首次启动成功，`/api/health` 返回 200，集群初始化完成 | CI 把仓库 checkout 到中文路径后冒烟，或安装器装到中文目录后首次启动 | 未验证 |
+| L-02 | 断网首次启动 | 断网后首次启动成功，无 pip/npm 下载（依赖已预装） | CI 断网冒烟 | 未验证 |
+| L-03 | 安装器默认路径与零外泄 | 默认路径为全英文（如 `C:\OpeVision`）；用户改选其他目录后全部文件均在该目录内；安装前后目录树快照比对，%APPDATA%/系统目录无新增 | 安装后快照比对 | 未验证 |
+| L-04 | 重装不丢数据 | 卸载/重装后数据目录 `.runtime` 仍在安装目录内，无残留到 %APPDATA%/系统目录 | 重装后检查 | 未验证 |
+| L-05 | 工作流无旧警告与硬编码 | 无 Node 20 弃用警告（checkout v5、setup-python v6、setup-node v6）；无 `subst` 步骤；无 `E:\` 硬编码 | 读工作流文件 + CI 日志 | 本地已验证（文件已改，YAML 合法；CI 日志待看） |
+| L-06 | 打包版测试 | 打包版 `planning.mjs` 10/10（源码测试仍跑）；打包版冒烟测试通过；安装器 artifact 可下载 | CI 构建产物验证 | 未验证 |
+
 ## 备注
 
 - 本清单初版值取自 `tests/database_cases.py`、`quote_check.examples()`、
