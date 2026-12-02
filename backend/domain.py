@@ -82,21 +82,248 @@ def connect(db):
 def _seed_key(label):
     return uuid5(NAMESPACE_URL, "urn:supplydesk:pilot-sample:v1:" + label)
 
+# --- Demo / synthetic seed data (Phase 3) ---
+# All rows below are synthetic demo data. They are identified by the
+# deterministic _seed_key request ids and by the SEED_* id sets, so the
+# one-click reset and the demo-data flag can tell them apart from data
+# the user entered. Purchase prices are roughly 1/3 of the assumed
+# retail price (see the per-line retail comments in SEED_QUOTES).
+SEED_SUPPLIERS = [
+    ("SUP-03", "葵涌 · 明辉阀门", "supplier", 114.125, 22.363),
+    ("SUP-04", "屯门 · 华联阀门五金", "supplier", 113.966, 22.391),
+    ("SUP-05", "观塘 · 东泰工业", "supplier", 114.226, 22.310),
+    ("SUP-06", "青衣 · 南星化工", "supplier", 114.108, 22.355),
+    ("SUP-07", "元朗 · 伟成化学", "supplier", 114.026, 22.444),
+    ("SUP-08", "粉岭 · 联和实业", "supplier", 114.139, 22.492),
+    ("SUP-09", "葵涌 · 港机设备", "supplier", 114.133, 22.360),
+    ("SUP-10", "屯门 · 海港机械", "supplier", 113.979, 22.375),
+    ("SUP-11", "将军澳 · 东南重工", "supplier", 114.266, 22.315),
+    ("SUP-12", "上水 · 祥兴装备", "supplier", 114.128, 22.503),
+    ("SUP-13", "沙田 · 宜居小家具", "supplier", 114.198, 22.379),
+    ("SUP-14", "观塘 · 新艺家具", "supplier", 114.225, 22.315),
+    ("SUP-15", "荃湾 · 宏基木业", "supplier", 114.119, 22.370),
+    ("SUP-16", "新蒲岗 · 美瓷餐具", "supplier", 114.198, 22.337),
+    ("SUP-17", "九龙湾 · 祥和餐具", "supplier", 114.211, 22.324),
+    ("SUP-18", "葵涌 · 佳储物运", "supplier", 114.126, 22.367),
+    ("SUP-19", "元朗 · 合益收纳", "supplier", 114.035, 22.434),
+    ("SUP-20", "观塘 · 厨乐用品", "supplier", 114.229, 22.311),
+    ("SUP-21", "屯门 · 家品厨具", "supplier", 113.973, 22.389),
+    ("SUP-22", "红磡 · 光辉灯饰", "supplier", 114.187, 22.304),
+    ("SUP-23", "深水埗 · 永盛地毯", "supplier", 114.162, 22.331),
+    ("SUP-24", "黄竹坑 · 柔美家纺", "supplier", 114.169, 22.249),
+    ("SUP-25", "大埔 · 合兴包装", "supplier", 114.165, 22.452),
+    ("SUP-26", "葵涌 · 坚成螺丝", "supplier", 114.130, 22.362),
+    ("SUP-27", "荃湾 · 联泰纺织", "supplier", 114.118, 22.373),
+    ("SUP-28", "观塘 · 迅联电子", "supplier", 114.227, 22.310),
+]
 
-def initialize(dsn_for):
-    from . import stock_control, price_analysis, quote_versions
-    global _dsn_for
-    _dsn_for = dsn_for
+SEED_PRODUCTS = [
+    ("SKU-001", "保温杯 500 ml", "件"),
+    ("VLV-001", "不锈钢球阀 DN50", "件"),
+    ("VLV-002", "黄铜闸阀 DN40", "件"),
+    ("VLV-003", "蝶阀 DN80", "件"),
+    ("VLV-004", "气动法兰球阀 DN65", "件"),
+    ("CHM-001", "工业清洗剂 20L", "箱"),
+    ("CHM-002", "环氧树脂 AB胶 5kg", "箱"),
+    ("CHM-003", "润滑剂 500ml", "箱"),
+    ("MCH-001", "手动液压叉车 2T", "套"),
+    ("MCH-002", "码头用尼龙吊带 5T", "套"),
+    ("MCH-003", "小型电动绞盘 12V", "套"),
+    ("MCH-004", "港口防撞胶条 1m", "件"),
+    ("MCH-005", "港口移动登车桥 2T", "套"),
+    ("FUR-001", "折叠办公桌 120cm", "件"),
+    ("FUR-002", "三层置物架 60cm", "件"),
+    ("FUR-003", "实木小边几 45cm", "件"),
+    ("TBL-001", "陶瓷马克杯 350ml", "件"),
+    ("TBL-002", "密胺餐盘 10寸", "件"),
+    ("TBL-003", "不锈钢餐碗 12cm", "件"),
+    ("STO-001", "PP 收纳箱 60L", "件"),
+    ("STO-002", "折叠布衣柜 120cm", "件"),
+    ("KIT-001", "不锈钢汤锅 24cm", "件"),
+    ("KIT-002", "硅胶锅铲套装 5件", "套"),
+    ("LGT-001", "LED 工矿灯 100W", "件"),
+    ("CRP-001", "办公室方块地毯 50x50cm", "箱"),
+    ("CSH-001", "记忆棉坐垫 40x40cm", "件"),
+    ("PKG-001", "五层瓦楞纸箱 60x40x40cm", "件"),
+    ("PKG-002", "缠绕膜 50cm x 300m", "件"),
+    ("FST-001", "不锈钢螺栓 M8x30", "箱"),
+    ("TEX-001", "阻燃帆布 1.5m", "件"),
+    ("ELC-001", "USB-C 充电器 65W", "件"),
+]
+
+SEED_QUOTES = [
+    ("SUP-01", "SKU-001", 32.4, "HKD"),  # retail ~HKD 98
+    ("SUP-02", "SKU-001", 30.8, "HKD"),  # retail ~HKD 98
+    ("SUP-03", "VLV-001", 285.0, "HKD"),  # retail ~HKD 850
+    ("SUP-04", "VLV-002", 168.0, "HKD"),  # retail ~HKD 500
+    ("SUP-05", "VLV-003", 320.0, "HKD"),  # retail ~HKD 950
+    ("SUP-05", "VLV-004", 395.0, "HKD"),  # retail ~HKD 1180
+    ("SUP-06", "CHM-001", 165.0, "HKD"),  # retail ~HKD 500
+    ("SUP-06", "CHM-002", 205.0, "HKD"),  # retail ~HKD 620
+    ("SUP-07", "CHM-002", 215.0, "HKD"),  # retail ~HKD 645
+    ("SUP-07", "CHM-001", 170.0, "HKD"),  # retail ~HKD 510
+    ("SUP-08", "CHM-003", 25.0, "HKD"),  # retail ~HKD 75
+    ("SUP-08", "CHM-001", 180.0, "HKD"),  # retail ~HKD 540
+    ("SUP-09", "MCH-001", 2450.0, "HKD"),  # retail ~HKD 7350
+    ("SUP-10", "MCH-002", 380.0, "HKD"),  # retail ~HKD 1140
+    ("SUP-11", "MCH-003", 950.0, "HKD"),  # retail ~HKD 2850
+    ("SUP-12", "MCH-004", 120.0, "HKD"),  # retail ~HKD 360
+    ("SUP-12", "MCH-005", 2800.0, "HKD"),  # retail ~HKD 8400
+    ("SUP-13", "FUR-001", 390.0, "HKD"),  # retail ~HKD 1180
+    ("SUP-14", "FUR-002", 210.0, "HKD"),  # retail ~HKD 630
+    ("SUP-15", "FUR-003", 260.0, "HKD"),  # retail ~HKD 780
+    ("SUP-16", "TBL-001", 18.5, "HKD"),  # retail ~HKD 55
+    ("SUP-17", "TBL-002", 22.0, "HKD"),  # retail ~HKD 66
+    ("SUP-17", "TBL-003", 16.0, "HKD"),  # retail ~HKD 48
+    ("SUP-18", "STO-001", 42.0, "HKD"),  # retail ~HKD 126
+    ("SUP-19", "STO-002", 85.0, "HKD"),  # retail ~HKD 255
+    ("SUP-20", "KIT-001", 75.0, "HKD"),  # retail ~HKD 225
+    ("SUP-21", "KIT-002", 38.0, "HKD"),  # retail ~HKD 114
+    ("SUP-22", "LGT-001", 95.0, "HKD"),  # retail ~HKD 285
+    ("SUP-23", "CRP-001", 55.0, "HKD"),  # retail ~HKD 165
+    ("SUP-24", "CSH-001", 28.0, "HKD"),  # retail ~HKD 84
+    ("SUP-25", "PKG-001", 12.0, "HKD"),  # retail ~HKD 36
+    ("SUP-25", "PKG-002", 18.0, "HKD"),  # retail ~HKD 54
+    ("SUP-26", "FST-001", 45.0, "HKD"),  # retail ~HKD 135
+    ("SUP-27", "TEX-001", 32.0, "HKD"),  # retail ~HKD 96
+    ("SUP-28", "ELC-001", 65.0, "HKD"),  # retail ~HKD 199
+]
+
+SEED_PURCHASES = [
+    ("PO-001", 1, "SUP-03", "VLV-001", "WH-01", -14, 40, 285.0),
+    ("PO-002", 1, "SUP-04", "VLV-002", "WH-02", -7, 60, 168.0),
+    ("PO-003", 1, "SUP-16", "TBL-001", "WH-01", -3, 200, 18.5),
+    ("PO-004", 1, "SUP-25", "PKG-001", "WH-01", -1, 300, 12.0),
+    ("PO-005", 1, "SUP-01", "SKU-001", "WH-01", 0, 120, 32.4),
+    ("PO-006", 1, "SUP-02", "SKU-001", "WH-02", 1, 80, 30.8),
+    ("PO-007", 1, "SUP-09", "MCH-001", "WH-01", 2, 20, 2450.0),
+    ("PO-008", 1, "SUP-06", "CHM-001", "WH-02", 4, 50, 165.0),
+    ("PO-009", 1, "SUP-17", "TBL-002", "WH-01", 5, 150, 22.0),
+    ("PO-010", 1, "SUP-18", "STO-001", "WH-02", 7, 110, 42.0),
+    ("PO-011", 1, "SUP-05", "VLV-003", "WH-01", 10, 30, 320.0),
+    ("PO-012", 1, "SUP-12", "MCH-004", "WH-02", 14, 70, 120.0),
+    ("PO-013", 1, "SUP-14", "FUR-002", "WH-01", 18, 45, 210.0),
+    ("PO-014", 1, "SUP-22", "LGT-001", "WH-02", 21, 90, 95.0),
+    ("PO-015", 1, "SUP-10", "MCH-002", "WH-01", 25, 40, 380.0),
+    ("PO-016", 1, "SUP-23", "CRP-001", "WH-02", 28, 160, 55.0),
+    ("PO-017", 1, "SUP-26", "FST-001", "WH-01", 30, 220, 45.0),
+    ("PO-018", 1, "SUP-28", "ELC-001", "WH-02", 35, 100, 65.0),
+    ("PO-019", 1, "SUP-20", "KIT-001", "WH-01", 38, 130, 75.0),
+    ("PO-020", 1, "SUP-27", "TEX-001", "WH-02", 42, 180, 32.0),
+]
+
+SEED_RECEIPTS = [
+    ("SUP-01", "WH-01", "SKU-001", 15),
+    ("SUP-02", "WH-01", "SKU-001", 110),
+    ("SUP-01", "WH-02", "SKU-001", 40),
+    ("SUP-03", "WH-01", "VLV-001", 30),
+    ("SUP-04", "WH-02", "VLV-002", 50),
+    ("SUP-05", "WH-01", "VLV-003", 25),
+    ("SUP-06", "WH-02", "CHM-001", 60),
+    ("SUP-07", "WH-01", "CHM-002", 45),
+    ("SUP-08", "WH-02", "CHM-003", 120),
+    ("SUP-09", "WH-01", "MCH-001", 10),
+    ("SUP-10", "WH-02", "MCH-002", 35),
+    ("SUP-11", "WH-01", "MCH-003", 20),
+    ("SUP-12", "WH-02", "MCH-004", 80),
+    ("SUP-13", "WH-01", "FUR-001", 25),
+    ("SUP-14", "WH-02", "FUR-002", 40),
+    ('SUP-06', 'WH-01', 'CHM-001', 50),
+    ('SUP-23', 'WH-01', 'CRP-001', 75),
+    ('SUP-24', 'WH-01', 'CSH-001', 125),
+    ('SUP-14', 'WH-01', 'FUR-002', 45),
+    ('SUP-15', 'WH-01', 'FUR-003', 40),
+    ('SUP-21', 'WH-01', 'KIT-002', 106),
+    ('SUP-22', 'WH-01', 'LGT-001', 56),
+    ('SUP-10', 'WH-01', 'MCH-002', 30),
+    ('SUP-12', 'WH-01', 'MCH-005', 18),
+    ('SUP-18', 'WH-01', 'STO-001', 62),
+    ('SUP-16', 'WH-01', 'TBL-001', 100),
+    ('SUP-27', 'WH-01', 'TEX-001', 112),
+    ('SUP-06', 'WH-02', 'CHM-002', 45),
+    ('SUP-28', 'WH-02', 'ELC-001', 87),
+    ('SUP-26', 'WH-02', 'FST-001', 68),
+    ('SUP-13', 'WH-02', 'FUR-001', 30),
+    ('SUP-20', 'WH-02', 'KIT-001', 93),
+    ('SUP-11', 'WH-02', 'MCH-003', 35),
+    ('SUP-25', 'WH-02', 'PKG-001', 150),
+    ('SUP-25', 'WH-02', 'PKG-002', 162),
+    ('SUP-19', 'WH-02', 'STO-002', 81),
+    ('SUP-17', 'WH-02', 'TBL-002', 87),
+]
+
+SEED_ORDERS = [
+    (0, "WH-01", "C-01", "SKU-001", 20),
+    (0, "WH-01", "DC-01", "SKU-001", 5),
+    (0, "WH-02", "DC-01", "SKU-001", 8),
+    (7, "WH-01", "C-01", "VLV-001", 25),
+    (10, "WH-02", "DC-01", "VLV-002", 30),
+    (13, "WH-01", "C-01", "CHM-001", 40),
+    (14, "WH-02", "DC-01", "CHM-002", 35),
+    (17, "WH-01", "C-01", "TBL-001", 80),
+    (20, "WH-02", "DC-01", "MCH-004", 15),
+    (21, "WH-01", "DC-01", "STO-001", 50),
+    (24, "WH-02", "C-01", "FUR-001", 20),
+    (27, "WH-01", "DC-01", "LGT-001", 45),
+    (28, "WH-02", "C-01", "PKG-001", 120),
+    (33, "WH-01", "DC-01", "CRP-001", 60),
+    (35, "WH-02", "DC-01", "ELC-001", 70),
+    (40, "WH-01", "C-01", "TEX-001", 90),
+    (42, "WH-02", "DC-01", "FST-001", 55),
+    (45, "WH-01", "C-01", "MCH-002", 20),
+    (48, "WH-02", "DC-01", "STO-002", 65),
+    (50, "WH-01", "C-01", "FUR-002", 35),
+    (54, "WH-02", "DC-01", "KIT-001", 75),
+    (57, "WH-01", "DC-01", "CSH-001", 100),
+    (61, "WH-02", "C-01", "PKG-002", 130),
+    (63, "WH-01", "DC-01", "VLV-003", 18),
+    (66, "WH-02", "C-01", "CHM-003", 90),
+    (69, "WH-01", "DC-01", "MCH-005", 8),
+    (71, "WH-02", "C-01", "TBL-002", 70),
+    (75, "WH-01", "DC-01", "FUR-003", 30),
+    (78, "WH-02", "DC-01", "MCH-003", 25),
+    (84, "WH-01", "C-01", "KIT-002", 85),
+]
+
+SEED_SUPPLIER_IDS = frozenset(
+    ["SUP-01", "SUP-02"] + [row[0] for row in SEED_SUPPLIERS])
+SEED_SKU_IDS = frozenset(row[0] for row in SEED_PRODUCTS)
+
+
+def seed_request_ids():
+    """All deterministic request UUIDs used by the demo seed."""
+    ids = set()
+    for index in range(len(SEED_RECEIPTS)):
+        ids.add(_seed_key("receipt-" + str(index)))
+    for index in range(len(SEED_ORDERS)):
+        ids.add(_seed_key("order-" + str(index)))
+    for index in range(len(SEED_PURCHASES)):
+        ids.add(_seed_key("po-" + str(index)))
+    for index in range(len(SEED_PURCHASES)):
+        ids.add(_seed_key("po-receipt-" + str(index)))
+    return ids
+
+
+def _seed_catalog():
+    """Insert the demo catalogue (products, locations, quotes).
+
+    Idempotent: ON CONFLICT DO NOTHING everywhere, and a quote is only
+    inserted while it has no version, so a price the user edited is never
+    overwritten on restart. The reset endpoint deletes the seed quotes
+    and their versions first, so calling this afterwards restores the
+    seed prices.
+    """
+    from . import price_analysis, quote_versions
     with connect("supply") as db:
         db.execute("SELECT pg_advisory_xact_lock(89763441)")
         db.execute(schema.SUPPLY)
         db.execute(price_analysis.SCHEMA)
         db.execute(quote_versions.SCHEMA)
-        db.execute("""INSERT INTO products VALUES ('SKU-001','保温杯 500 ml','件')
-                      ON CONFLICT DO NOTHING""")
         with db.cursor() as cur:
+            cur.executemany("INSERT INTO products VALUES (%s,%s,%s) ON CONFLICT DO NOTHING",
+                            SEED_PRODUCTS)
             cur.executemany("INSERT INTO locations VALUES (%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",
-                            schema.LOCATIONS)
+                            schema.LOCATIONS + SEED_SUPPLIERS)
             cur.execute("""INSERT INTO sample_migrations VALUES ('spread-hk-sample-pins')
                            ON CONFLICT DO NOTHING RETURNING name""")
             if cur.fetchone():
@@ -105,11 +332,84 @@ def initialize(dsn_for):
                                 [(lon, lat, site, name, kind, *schema.ORIGINAL_SAMPLE_COORDINATES[site])
                                  for site, name, kind, lon, lat in schema.LOCATIONS
                                  if site in schema.ORIGINAL_SAMPLE_COORDINATES])
-        db.execute("""INSERT INTO quotes(supplier_id,sku,unit_price)
-                      SELECT s,'SKU-001',price FROM (VALUES ('SUP-01',32.4),('SUP-02',30.8)) v(s,price)
-                      WHERE NOT EXISTS(SELECT 1 FROM quote_versions q WHERE q.sku='SKU-001' AND q.supplier_id=s)
-                      ON CONFLICT DO NOTHING""")
+            cur.executemany("""INSERT INTO quotes(supplier_id,sku,unit_price)
+                               SELECT %s,%s,%s WHERE NOT EXISTS(
+                                   SELECT 1 FROM quote_versions q
+                                   WHERE q.sku=%s AND q.supplier_id=%s)
+                               ON CONFLICT DO NOTHING""",
+                            [(s, sku, price, sku, s) for s, sku, price, _ in SEED_QUOTES])
         quote_versions.initialize(db)
+
+
+def _seed_transactions():
+    """Insert the demo transactional rows (purchase lines, receipts, orders).
+
+    Idempotent: stable _seed_key ids + ON CONFLICT DO NOTHING. Purchase
+    lines that have a matching receipt lot are partially received (a
+    po_receipts row), so coverage shows a mix of open and
+    partially-received lines. Orders are backdated so the sales history
+    spreads over the last 12 weeks.
+    """
+    from datetime import date, timedelta
+    from .decision_records import INVENTORY_SCHEMA
+    today = date.today()
+    with connect("inventory") as db:
+        db.execute(INVENTORY_SCHEMA)
+        with db.cursor() as cur:
+            cur.executemany("""INSERT INTO purchase_lines(id,po_number,line_number,sku,warehouse_id,
+                                  supplier_id,expected_date,qty,unit_price,currency)
+                               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
+                            [(_seed_key("po-" + str(index)), po, line, sku, warehouse,
+                              supplier, today + timedelta(days=days), qty, price, "HKD")
+                             for index, (po, line, supplier, sku, warehouse, days, qty, price)
+                             in enumerate(SEED_PURCHASES)])
+    # --- demo seed inserts (also used by reset_demo_data) ---
+    receipt_ids = []
+    for index, (supplier, warehouse, sku, qty) in enumerate(SEED_RECEIPTS):
+        receipt_ids.append(_receive(Receipt(request_id=_seed_key("receipt-" + str(index)),
+                                            sku=sku, supplier_id=supplier,
+                                            warehouse_id=warehouse, qty=qty)))
+    available = {}
+    for (supplier, warehouse, sku, qty), receipt_id in zip(SEED_RECEIPTS, receipt_ids):
+        available.setdefault((supplier, warehouse, sku), []).append([receipt_id, qty])
+    with connect("inventory") as db:
+        with db.cursor() as cur:
+            for index, (po, line, supplier, sku, warehouse, days, qty, price) in enumerate(SEED_PURCHASES):
+                lots = available.get((supplier, warehouse, sku))
+                if not lots:
+                    continue
+                receipt_id, remaining = lots[0]
+                link_qty = min(remaining, max(1, qty // 2))
+                if link_qty >= qty:
+                    link_qty = qty - 1
+                if link_qty < 1 or link_qty > remaining:
+                    continue
+                lots[0][1] = remaining - link_qty
+                if lots[0][1] <= 0:
+                    lots.pop(0)
+                cur.execute("""INSERT INTO po_receipts(id,purchase_id,receipt_id,qty)
+                               VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
+                            (_seed_key("po-receipt-" + str(index)),
+                             _seed_key("po-" + str(index)), receipt_id, link_qty))
+    # These stable request IDs make startup safe to rerun even after a seed order is corrected.
+    for index, (days_ago, warehouse, destination, sku, qty) in enumerate(SEED_ORDERS):
+        order_id = _create_order(Order(request_id=_seed_key("order-" + str(index)), sku=sku,
+                                       warehouse_id=warehouse, destination_id=destination, qty=qty))
+        process_order(order_id)
+        if days_ago:
+            backdated = today - timedelta(days=days_ago)
+            with connect("sales") as db:
+                db.execute("UPDATE orders SET created_at=%s WHERE id=%s", (backdated, order_id))
+                db.execute("UPDATE order_events SET created_at=%s WHERE order_id=%s", (backdated, order_id))
+    # --- end demo seed inserts ---
+
+
+def initialize(dsn_for):
+    from . import stock_control
+    global _dsn_for
+    _dsn_for = dsn_for
+    _seed_catalog()
+    with connect("supply") as db:
         products = db.execute("SELECT sku FROM products").fetchall()
         locations = db.execute("SELECT id,kind FROM locations").fetchall()
     for name, migrations in (("inventory",schema.INVENTORY), ("sales",schema.SALES)):
@@ -136,18 +436,161 @@ def initialize(dsn_for):
     with connect("supply") as db:
         db.execute("DELETE FROM pending_location_keys WHERE location_id=ANY(%s)",
                    ([row["id"] for row in locations],))
-    # These stable request IDs make startup safe to rerun even after a seed order is corrected.
-    for index, (supplier, warehouse, qty) in enumerate([
-        ("SUP-01","WH-01",15), ("SUP-02","WH-01",110), ("SUP-01","WH-02",40)
-    ]):
-        _receive(Receipt(request_id=_seed_key("receipt-"+str(index)),sku="SKU-001",
-                         supplier_id=supplier,warehouse_id=warehouse,qty=qty))
-    for index, (warehouse, destination, qty) in enumerate([
-        ("WH-01","C-01",20), ("WH-01","DC-01",5), ("WH-02","DC-01",8)
-    ]):
-        order_id = _create_order(Order(request_id=_seed_key("order-"+str(index)),sku="SKU-001",
-                                      warehouse_id=warehouse,destination_id=destination,qty=qty))
-        process_order(order_id)
+    _seed_transactions()
+
+
+def reset_demo_data():
+    seed_po_ids = [_seed_key("po-" + str(i)) for i in range(len(SEED_PURCHASES))]
+    seed_receipt_request_ids = [
+        _seed_key("receipt-" + str(i)) for i in range(len(SEED_RECEIPTS))
+    ]
+    seed_order_request_ids = [
+        _seed_key("order-" + str(i)) for i in range(len(SEED_ORDERS))
+    ]
+
+    seed_quote_pairs = []
+    for quote in SEED_QUOTES:
+        if isinstance(quote, dict):
+            pair = (quote["supplier_id"], quote["sku"])
+        else:
+            pair = (quote[0], quote[1])
+        if pair not in seed_quote_pairs:
+            seed_quote_pairs.append(pair)
+
+    deleted = {}
+
+    with connect("sales") as db:
+        db.execute("SELECT pg_advisory_xact_lock(89763441)")
+        rows = db.execute(
+            "SELECT id FROM orders WHERE request_id = ANY(%s)",
+            (seed_order_request_ids,),
+        ).fetchall()
+        seed_order_ids = [row["id"] for row in rows]
+
+    with connect("inventory") as db:
+        db.execute("SELECT pg_advisory_xact_lock(89763441)")
+
+        cur = db.execute(
+            "DELETE FROM lot_movements WHERE order_id = ANY(%s)",
+            (seed_order_ids,),
+        )
+        deleted["lot_movements"] = cur.rowcount
+
+        cur = db.execute(
+            "DELETE FROM shipments WHERE order_id = ANY(%s)",
+            (seed_order_ids,),
+        )
+        deleted["shipments"] = cur.rowcount
+
+        cur = db.execute(
+            "DELETE FROM po_receipts WHERE purchase_id = ANY(%s)",
+            (seed_po_ids,),
+        )
+        deleted["po_receipts"] = cur.rowcount
+
+        cur = db.execute(
+            "DELETE FROM purchase_amendments WHERE purchase_id = ANY(%s)",
+            (seed_po_ids,),
+        )
+        deleted["purchase_amendments"] = cur.rowcount
+
+        cur = db.execute(
+            "DELETE FROM delivery_impact_events WHERE purchase_id = ANY(%s)",
+            (seed_po_ids,),
+        )
+        deleted["delivery_impact_events"] = cur.rowcount
+
+        cur = db.execute(
+            "DELETE FROM invoice_lines WHERE purchase_id = ANY(%s)",
+            (seed_po_ids,),
+        )
+        deleted["invoice_lines"] = cur.rowcount
+
+        cur = db.execute(
+            "DELETE FROM lot_costs WHERE receipt_id IN ("
+            "SELECT receipt_id FROM lots WHERE request_id = ANY(%s)"
+            ")",
+            (seed_receipt_request_ids,),
+        )
+        deleted["lot_costs"] = cur.rowcount
+
+        cur = db.execute(
+            "DELETE FROM stock_counts WHERE receipt_id IN ("
+            "SELECT receipt_id FROM lots WHERE request_id = ANY(%s)"
+            ")",
+            (seed_receipt_request_ids,),
+        )
+        deleted["stock_counts"] = cur.rowcount
+
+        cur = db.execute(
+            "DELETE FROM purchase_lines WHERE id = ANY(%s)",
+            (seed_po_ids,),
+        )
+        deleted["purchase_lines"] = cur.rowcount
+
+        cur = db.execute(
+            "DELETE FROM lots WHERE request_id = ANY(%s)",
+            (seed_receipt_request_ids,),
+        )
+        deleted["lots"] = cur.rowcount
+
+    with connect("sales") as db:
+        db.execute("SELECT pg_advisory_xact_lock(89763441)")
+
+        cur = db.execute(
+            "DELETE FROM order_events WHERE order_id = ANY(%s)",
+            (seed_order_ids,),
+        )
+        deleted["order_events"] = cur.rowcount
+
+        cur = db.execute(
+            "DELETE FROM corrections WHERE order_id = ANY(%s)",
+            (seed_order_ids,),
+        )
+        deleted["corrections"] = cur.rowcount
+
+        cur = db.execute(
+            "DELETE FROM sale_prices WHERE order_id = ANY(%s)",
+            (seed_order_ids,),
+        )
+        deleted["sale_prices"] = cur.rowcount
+
+        cur = db.execute(
+            "DELETE FROM orders WHERE request_id = ANY(%s)",
+            (seed_order_request_ids,),
+        )
+        deleted["orders"] = cur.rowcount
+
+    with connect("supply") as db:
+        db.execute("SELECT pg_advisory_xact_lock(89763441)")
+
+        cur = db.execute(
+            "DELETE FROM quote_publications WHERE (supplier_id, sku) = ANY(%s)",
+            (seed_quote_pairs,),
+        )
+        deleted["quote_publications"] = cur.rowcount
+
+        cur = db.execute(
+            "DELETE FROM quote_versions WHERE (supplier_id, sku) = ANY(%s)",
+            (seed_quote_pairs,),
+        )
+        deleted["quote_versions"] = cur.rowcount
+
+        cur = db.execute(
+            "DELETE FROM quotes WHERE (supplier_id, sku) = ANY(%s)",
+            (seed_quote_pairs,),
+        )
+        deleted["quotes"] = cur.rowcount
+
+    _seed_catalog()
+    _seed_transactions()
+
+    return {
+        "purchase_lines": deleted["purchase_lines"],
+        "lots": deleted["lots"],
+        "orders": deleted["orders"],
+        "quotes": deleted["quotes"],
+    }
 
 
 def _match_request(row, values):
@@ -502,5 +945,8 @@ def read_state(sources=("supply","sales","inventory")):
         receipts.append(dict(id=lot["receipt_id"],lot_id=lot["lot_id"],sku=lot["sku"],
                              supplier_id=lot["supplier_id"],warehouse_id=lot["warehouse_id"],
                              qty=lot["received_qty"],created_at=lot["created_at"]))
+    demo_data = (any(row["id"] in SEED_SUPPLIER_IDS for row in locations)
+                 or any(row["sku"] in SEED_SKU_IDS for row in products))
     return dict(products=products,locations=locations,quotes=quotes,receipts=receipts,lots=lots,
-                orders=orders,allocations=allocations,balances=balances,revisions=revisions,posting_paused=paused,**extra)
+                orders=orders,allocations=allocations,balances=balances,revisions=revisions,posting_paused=paused,
+                demo_data=demo_data,**extra)
