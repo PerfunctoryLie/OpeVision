@@ -246,3 +246,58 @@ Linux 本机跑不了应用与数据库测试。
   往返；决策规划页「提示记录」tab 采纳/不采纳能记入并显示；trace map 只剩 d3 地球仪、仍可正常用；
   停用一个数据库后健康页报 error 且顶层 ok=false（不 500）。
 - **状态**：已实现并本地验证，未提交，待 CI 验证。
+
+## Phase 5（2026-12-02 晚）——打包：B-02 中文路径修复 + B-03 预装依赖 + PyInstaller + Inno Setup 安装器
+
+- **B-02 中文/非 ASCII 路径首次启动报错**：现象——安装到中文路径（如 `D:\测试\OpeVision`）首次启动 initdb 报错。
+  原因三处：(1) `backend/portable-env.cmd` 仍有 E: 检查（`if /i not "%~d0"=="E:"` 拒绝启动），Phase 2 只删了 runtime.py 的检查；
+  (2) `backend/runtime.py` 的 `initdb_share()` 只依赖 `tempfile.TemporaryDirectory`（走 %TEMP%，而 TEMP 已被
+  portable-env.cmd 指向安装目录下的 `.runtime\temp`，中文安装路径下仍非 ASCII），无回退；
+  (3) `cluster_directory()` 用 `textsend(current_setting('data_directory'))` 再 `decode("mbcs")`，走 ANSI 代码页，
+  超出代码页的字符会坏。改动：portable-env.cmd 删 E: 检查（保留 `@echo off` 与全部环境变量设置）；
+  runtime.py `initdb_share()` 先试 `TemporaryDirectory`，其路径非 ASCII 时回退到 `%SystemRoot%\Temp\opevision-initdb-<随机>`
+  （恒为 `C:\Windows\Temp`，纯 ASCII），用完即删，只有两处都非 ASCII 才 raise；
+  `cluster_directory()` 改用 `SELECT current_setting('data_directory')` 直接取 psycopg 按 client_encoding=utf8
+  解码的 str，去掉 textsend + mbcs。另补一处冻结适配：runtime.py 的 ROOT 在冻结模式下取
+  `Path(sys.executable).resolve().parent`（安装目录），源码模式仍用 `__file__` 派生，保证 `.runtime` /
+  `node_modules` / `web` 在打包版中都落在 exe 旁边。
+- **B-03 首次启动联网下载依赖**：现象——首次启动 `Start.cmd` 建 `.venv`、pip 装 requirements.txt、`npm ci` 下载
+  @embedded-postgres。改动：PyInstaller 打包（见下）使运行不再建 venv、不再 pip；`Start.cmd` 改为双模式——
+  存在 `OpeVision.exe` 时直接跑 exe（不走 venv/pip/npm），不存在时走原有源码流程（npm ci 仍只在
+  `pg_ctl.exe` 缺失时跑，作为源码模式兜底）；构建时跑一次 `npm ci --ignore-scripts`，把
+  `node_modules/@embedded-postgres` 随安装包分发。
+- **PyInstaller（新增 `opevision.spec`）**：入口 `launch.py`，onedir（输出目录 `OpeVision`，启动更快、数据文件易定位），
+  `console=True`（服务需写日志）；datas 为 `web/` → `web`、`backend/prompts/` → `backend/prompts`；
+  hiddenimports 含 uvicorn/fastapi/psycopg/scipy/openpyxl/defusedxml/multipart 及全部 backend 子模块；
+  `contents_directory='.'` 使 PyInstaller 6.x 的数据文件落在 exe 旁边（而非 `_internal`），与冻结 ROOT 查找一致。
+  `launch.py` 冻结适配：`start_service()` 在冻结模式下 `Popen([sys.executable, "serve"])`（exe 自身作 serve 子命令），
+  源码模式仍用 `[sys.executable, "-X", "utf8", "-u", <ROOT>/launch.py, "serve"]`。
+- **安装器（新增 `installer/opevision.iss`，Inno Setup）**：用户自选安装目录，默认 `C:\OpeVision`（全英文）；
+  把 PyInstaller onedir 输出全部 + `node_modules/@embedded-postgres/windows-x64` 全部 + `Start.cmd` / `Stop.cmd` /
+  `backend/portable-env.cmd` / `backend/refresh_shortcut.vbs` / `LICENSE` / `README.md` / `VERSION-NOTE.md`
+  装到所选目录下；不写注册表（除标准卸载项）、不写 %APPDATA%/系统目录（零外泄）；开始菜单快捷方式指向
+  `OpeVision.exe`，桌面图标为可选项（默认不勾）；安装完成默认勾选运行；不做代码签名；不删 `.runtime` 数据目录
+  （重装不丢数据）。输出 `installer\output\OpeVision-0.0.1-Setup.exe`。
+- **工作流（`.github/workflows/windows-build.yml`）**：删 `subst E:` 步骤与全部 `working-directory: E:\`；
+  升级 checkout@v4→v5、setup-python@v5→v6、setup-node@v4→v6（清 Node 20 弃用警告）；
+  新增打包步骤：`pip install pyinstaller` → `pyinstaller opevision.spec` → `choco install innosetup -y` →
+  `iscc installer\opevision.iss`（iscc 不在 PATH 时回退到 `C:\Program Files (x86)\Inno Setup 6\ISCC.exe`）→
+  `actions/upload-artifact@v4` 上传安装器（`OpeVision-installer`，`if-no-files-found: error`）；
+  保留全部原有测试步骤（planning.mjs、launcher.py、test_import_basis.py、冒烟测试）与冒烟的 15 分钟超时；
+  顶部注释更新：E: 检查已删，应用可跑在任意盘符与任意（含中文）路径。
+  纠正 DeepSeek 一处错：它把冒烟测试重写成了凭空编造的版本（`python run.py`——仓库根本没有 run.py；
+  轮询 `http://127.0.0.1:5000/api/health`——端口是错的，应用用 8765；用 Stop-Process 杀进程而非
+  `python launch.py stop`）。已按原冒烟步骤原样恢复（launch.py start/stop、经 backend.runtime 取 URL、
+  校验 application==supply-desk、跑 run_database.py），只去掉 working-directory。
+  另纠正一处：按计划“删前 4 行”改 portable-env.cmd 时一度连 `@echo off` 也删了（E: 检查实际是第 2–5 行），已恢复。
+- **DeepSeek 花费**：v4-pro 共 6 次调用、66,287 tokens（Call 1 runtime B-02：6,248；Call 2 launch 冻结：1,597；
+  Call 3 spec：19,557；Call 4 Start.cmd：6,561；Call 5 iss：19,620；Call 6 工作流：12,704），
+  按 B-10 单价折算约 ¥0.7–1.2。注意：spec 与 iss 两次文件生成各烧了约 18,000 reasoning tokens（共 57,230 推理 tokens），
+  但都正常出码（finish=stop），与 flash 的空正文不同。Phase 5 累计约 ¥0.7–1.2；今晚累计约 ¥2.8–4.6。
+- **测试**：`python -m py_compile backend/runtime.py launch.py opevision.spec` 通过；
+  `node --test tests/planning.mjs` 10/10 通过；工作流 YAML 合法（yaml.safe_load 通过），无 subst、无 `E:\`、
+  无旧版 actions。种子数据、B-10/C26-C70、Phase 3 演示数据、Phase 4 健康检查/AI 记录均未动。
+- **待 Windows CI 验证**：PyInstaller 构建成功、exe 能启动、`/api/health` 正常；Inno Setup 安装器生成、默认路径英文、
+  可改选中文/其他目录并正常安装；中文路径安装后首次启动成功（L-01）；断网首次启动成功（L-02）；
+  安装后目录树快照确认零外泄（L-03/L-04）；工作流无 Node 20 警告（L-05）；打包版 planning.mjs 10/10 与冒烟通过（L-06）。
+- **状态**：已实现并本地验证，未提交，待 CI 验证。
