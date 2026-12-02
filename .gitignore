@@ -1,0 +1,23 @@
+# 运行时生成 / 本地环境（不进仓库）
+.runtime/
+node_modules/
+.venv/
+Exports/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Windows / macOS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# 编辑器
+.vscode/
+.idea/
+
+# 日志
+*.log
