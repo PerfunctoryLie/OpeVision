@@ -1,0 +1,118 @@
+# OpeVision — Windows build + tests
+#
+# Runs on windows-latest because the app is Windows-only:
+#   - backend/runtime.py imports msvcrt and refuses to start unless the
+#     workspace is on the E: drive (see the "Map workspace to E:" step);
+#   - the database is the embedded PostgreSQL shipped by
+#     @embedded-postgres/windows-x64 (no service container needed or
+#     possible on a Windows runner).
+#
+# What the database test needs:
+#   - tests/launcher.py is pure Python and needs no database.
+#   - tests/run_database.py does NOT start its own cluster. It requires the
+#     application to be running first: it reads .runtime/local-secrets.json
+#     (created by `launch.py start`) and creates disposable databases
+#     (ov_regression_*) inside the app's own embedded PostgreSQL cluster,
+#     then drops them. That is why the smoke-test step starts the app,
+#     checks /api/health, runs run_database.py, and stops the app again —
+#     all in one step, so the server process never has to survive a step
+#     boundary.
+#
+# Assumptions (to revisit in Phase 5, when the E: check is removed):
+#   1. The E: drive letter is free on windows-latest (checkout lands on D:).
+#      If E: is ever taken, the subst step fails loudly instead of
+#      silently testing the wrong drive.
+#   2. `subst E: <workspace>` makes Path.resolve() report E:\..., which is
+#      what runtime.py checks. This is a temporary workaround, not a fix:
+#      Phase 5 removes the E: check and this step goes away.
+#   3. First launch runs initdb for the embedded cluster; launch.py waits
+#      up to 90 seconds for /api/health. If initdb is slower than that on
+#      a cold runner, the smoke test fails and the timeout needs raising
+#      (or the cluster needs pre-warming).
+#   4. `python launch.py start --no-browser` skips the Edge client launch,
+#      so no browser is needed on the runner.
+
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Temporary workaround for the 0.3.2 baseline: backend/runtime.py
+      # raises at import time unless the workspace is on E:. Map the
+      # checkout there before any Python step runs. Remove in Phase 5
+      # together with the E: check.
+      - name: Map workspace to E: drive
+        run: |
+          if (Test-Path E:\) { throw "E: drive already exists on this runner; cannot map workspace to E:." }
+          subst E: $env:GITHUB_WORKSPACE
+          Get-Item E:\
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Python dependencies
+        working-directory: E:\
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      # Same flags as Start.cmd: --ignore-scripts, no audit/fund noise.
+      # The embedded PostgreSQL binaries ship inside the npm package, so
+      # no postinstall download is needed.
+      - name: Install Node dependencies
+        working-directory: E:\
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Frontend logic tests
+        working-directory: E:\
+        run: node --test tests/planning.mjs
+
+      - name: Launcher handshake tests
+        working-directory: E:\
+        run: python tests/launcher.py
+
+      # No database needed: analyze_upload is exercised with stubbed helpers.
+      - name: Import basis regression tests
+        working-directory: E:\
+        run: python tests/test_import_basis.py
+
+      - name: Smoke test (start app, hit API, run database cases)
+        working-directory: E:\
+        timeout-minutes: 15
+        run: |
+          $ErrorActionPreference = "Stop"
+          try {
+            python launch.py start --no-browser
+            $base = python -c "from backend.runtime import URL; print(URL)"
+            $health = Invoke-RestMethod "$base/api/health" -TimeoutSec 10
+            if ($health.application -ne "supply-desk") {
+              throw "Unexpected /api/health response: $($health | ConvertTo-Json -Compress)"
+            }
+            Write-Host "Health OK: version $($health.version)"
+            python tests/run_database.py
+          } finally {
+            python launch.py stop
+          }
