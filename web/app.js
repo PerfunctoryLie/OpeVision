@@ -18,9 +18,9 @@ const selectedExports=new Set(exportSources);
 let exportMenuOpen=false;
 const ui={lang:'en',page:'trace',source:'inventory',sku:'',open:false,data:null,stamp:'',readAt:null,netError:'',notice:null,
   editor:null,sending:false,writing:false,chat:[],draft:'',generation:0,exportFormat:'xlsx',exporting:false,
-  connections:null,aiConnection:null,connectionError:''};
+  connections:null,aiConnection:null,connectionError:'',health:null};
 const requestedPage=new URLSearchParams(location.search).get('page');
-if(['sources','sales','suppliers','workspace','databases','decisions'].includes(requestedPage))ui.page=requestedPage;
+if(['sources','sales','suppliers','workspace','databases','decisions','health'].includes(requestedPage))ui.page=requestedPage;
 let supplierTab='quality', supplierId='', orderPage=0, ledgerOrder='';
 const requestedTab=new URLSearchParams(location.search).get('tab');
 if(ui.page==='suppliers'&&['stats','price'].includes(requestedTab))supplierTab=requestedTab;
@@ -31,7 +31,7 @@ const t=(zh,en)=>ui.lang==='en'?en:zh;
 const n=q=>Number(q||0).toLocaleString(ui.lang==='en'?'en-HK':'zh-HK');
 function clock(iso){if(!iso)return '—';const d=new Date(iso);return Number.isNaN(+d)?'—':d.toLocaleString(ui.lang==='en'?'en-GB':'zh-HK',{timeZone:'Asia/Hong_Kong',hour12:false,month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});}
 const pageDefs={trace:['route','地图追溯','Trace map','Map'],workspace:['table','数据工作区','Data workspace','Workspace'],sources:['link','连接中心','Connections','Sources'],
-  suppliers:['factory','供应商分析','Supplier analysis','Suppliers'],sales:['chart','销售与补货','Sales & restock','Sales'],decisions:['chart','采购决策','Procurement decisions','Decisions'],databases:['database','数据库管理','Databases','Databases']};
+  suppliers:['factory','供应商分析','Supplier analysis','Suppliers'],sales:['chart','销售与补货','Sales & restock','Sales'],decisions:['chart','采购决策','Procurement decisions','Decisions'],databases:['database','数据库管理','Databases','Databases'],health:['pulse','健康检查','Health check','Health']};
 const nav = $('#navigation');
 const navOrderKey = 'sd.navigation.order';
 function loadNavOrder() {
@@ -153,7 +153,7 @@ const paths={box:'M12 3 3 7.5 12 12l9-4.5L12 3Zm-9 4.5v9L12 21l9-4.5v-9M12 12v9'
   language:'M2 5h12M8 2v3m4 0c-1 6-4 10-9 13m2-11c.5 4 3.5 7 7 9m1 4 4-11h1l4 11m-8-4h6',
   refresh:'M20 8a8 8 0 1 0 0 8m0-13v5h-5',plus:'M12 5v14M5 12h14',close:'m5 5 14 14m0-14L5 19',
   receipt:'M4 14v6h16v-6M12 3v12m-5-5 5 5 5-5',sale:'M4 14v6h16v-6M12 15V3m-5 5 5-5 5 5',
-  panel:'M3 4h18v16H3zM15 4v16m2-11 2 3-2 3',arrow:'M4 12h16m-6-6 6 6-6 6'};
+  panel:'M3 4h18v16H3zM15 4v16m2-11 2 3-2 3',arrow:'M4 12h16m-6-6 6 6-6 6',pulse:'M3 12h4l3-7 4 14 3-7h4'};
 function icon(key){return `<svg viewBox="0 0 24 24" class="sd-icon" aria-hidden="true"><path d="${paths[key]||paths.box}"/></svg>`;}
 function btn(act,label,{cl='secondary',ico='',id='',extra='',disabled=false}={}){return `<button type="button" class="${cl}" data-act="${act}" ${id?`data-id="${esc(id)}"`:''} ${extra} ${disabled?'disabled':''}>${ico?icon(ico):''}${esc(label)}</button>`;}
 const tag=(txt,warn=false)=>`<span class="pill ${warn?'warn':''}">${esc(txt)}</span>`;
@@ -476,7 +476,7 @@ function renderPage(){
   const actionNames={quote:t('编辑报价','edit quotes'),count:t('盘点','post counts'),receipt:t('收货','receive'),order:t('登记销售','record sales'),correction:t('更正销售','correct sales'),location:t('新增地点','add locations')};
   const granted=Object.keys(actionNames).filter(k=>ui.data?.write_actions?.[k]).map(k=>actionNames[k]);
   const readOnly=ui.data?.removed_sources?.length ? `<p class="notice">${t('工作台有已移除的数据库。恢复全部库后可继续录单。','Restore removed databases to resume posting.')}</p>` : externalWorkspace()&&granted.length ? `<p class="notice">${t('当前外部 API 允许写回：','Enabled remote operations: ')}${granted.join(t('、',', '))}</p>` : externalWorkspace() ? `<p class="notice">${t('外部 API 只读。切回全部本机库后可继续录单和导出。','External APIs are read-only. Restore all local databases to post records and export.')}</p>`:'';
-  const pages={trace:traceView,workspace:workspaceView,sources:sourcesView,suppliers:suppliersView,sales:salesView,databases:databasesView,
+  const pages={trace:traceView,workspace:workspaceView,sources:sourcesView,suppliers:suppliersView,sales:salesView,databases:databasesView,health:healthView,
     decisions:()=>header(t('采购决策','Procurement decisions'))+decisionNavigation(t)+filters()+'<div id="decision-panel"></div>'};
   const mapFocus=ui.page==='trace'?focusedMapControl($('#trace-map')):undefined;
   main.innerHTML=notice()+stale+readOnly+pages[ui.page]();
@@ -486,6 +486,55 @@ function renderPage(){
   }
   mountPageTools();
   if(ui.page==='trace')renderTraceMap($('#trace-map'),ui.data,{lang:ui.lang,sku:ui.sku,focus:mapFocus});
+}
+
+let healthLoading=false;
+
+async function loadHealth(){
+  if(healthLoading) return;
+  healthLoading=true;
+  try{
+    ui.health=await api('/api/health/detail');
+    ui.healthError='';
+  }catch(err){
+    ui.health=null;
+    ui.healthError=err.message;
+  }finally{
+    healthLoading=false;
+    if(ui.page==='health')renderPage();
+  }
+}
+
+function healthView(){
+  const html=[];
+  html.push(header(t('健康检查','Health check'), t('数据库、演示数据与模型服务状态（只读）。','Database, demo data and model service status (read-only).'), btn('load-health',t('重新检查','Re-check'),{ico:'refresh',disabled:!!healthLoading})));
+  if(healthLoading && !ui.health){
+    html.push('<p class="muted">'+t('正在检查…','Checking…')+'</p>');
+  } else if(ui.healthError && !ui.health){
+    html.push('<p class="error-text" role="alert">'+esc(ui.healthError)+'</p>');
+  } else if(ui.health){
+    const health=ui.health;
+    let app=measures([[t('版本','Version'), esc(health.version)],[t('服务端口','Service port'), esc(String(health.port))],[t('数据库端口','Database port'), esc(String(health.pg_port))],[t('地址','URL'), esc(health.url)],[t('工作区','Workspace'), esc(health.workspace)]]);
+    if(!health.ok) app += '<p class="notice bad">'+t('有数据库不可用，见下方。','A database is unavailable, see below.')+'</p>';
+    html.push(sheet(t('应用','Application'), app));
+
+    const dbRows=health.databases.map(d=>[
+      esc(d.name),
+      esc(d.mode),
+      tag(d.status==='ok'?t('正常','OK'):d.status, d.status==='error'),
+      d.rows?Object.entries(d.rows).map(([k,v])=>esc(k)+' '+n(v)).join(', '):'—',
+      d.error?esc(d.error):'—'
+    ]);
+    let dbContent=table([t('数据库','Database'),t('模式','Mode'),t('状态','Status'),t('行数','Rows'),t('错误','Error')], dbRows);
+    dbContent += '<p class="muted">' + (health.demo_data ? tag(t('演示数据','Demo data'),true) : t('当前不是演示数据。','No demo data present.')) + '</p>';
+    html.push(sheet(t('数据库','Databases'), dbContent));
+
+    const ai=health.ai;
+    let aiContent=measures([[t('模式','Mode'), esc(ai.mode)],[t('模型','Model'), esc(ai.model||'—')],[t('名称','Label'), esc(ai.label||'—')],[t('已配置密钥','Key configured'), ai.has_key?t('是','Yes'):t('否','No')]]);
+    if(ai.recovery_required) aiContent += '<p class="notice bad">'+t('当前 Windows 用户无法解密已保存的模型配置。','This Windows account cannot decrypt the saved model settings.')+'</p>';
+    html.push(sheet(t('AI 模型服务','AI model service'), aiContent));
+  }
+  return html.join('');
 }
 
 function databasesView(){
@@ -947,6 +996,7 @@ function openPage(key){
   if(key==='sales')supplierMetrics=null;
   ui.page=key;ui.notice=null;chrome();renderPage();$('#workspace').scrollTop=0;
   if(key==='sources'||key==='databases')void loadConnectionSettings();
+  if(key==='health')void loadHealth();
 }
 function updateLanguage(){
   ui.lang=ui.lang==='zh'?'en':'zh';try{localStorage.setItem('sd.language',ui.lang);}catch{}
@@ -972,6 +1022,7 @@ document.addEventListener('click',e=>{
     case 'orders-page':orderPage+=Number(id);renderPage();break;
     case 'language': updateLanguage();break;
     case 'refresh': void refresh(true);void loadConnectionSettings();break;
+    case 'load-health': void loadHealth();break;
     case 'reload-connections':void loadConnectionSettings();break;
     case 'configure-connection':
       if(ui.writing||(!ui.connections&&!ui.aiConnection))return;
