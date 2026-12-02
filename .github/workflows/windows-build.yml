@@ -59,7 +59,7 @@ jobs:
       # raises at import time unless the workspace is on E:. Map the
       # checkout there before any Python step runs. Remove in Phase 5
       # together with the E: check.
-      - name: Map workspace to E: drive
+      - name: 'Map workspace to E: drive'
         run: |
           if (Test-Path E:\) { throw "E: drive already exists on this runner; cannot map workspace to E:." }
           subst E: $env:GITHUB_WORKSPACE
