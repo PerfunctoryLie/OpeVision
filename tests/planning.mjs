@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {projectPair, defaultPolicy, isoDay} from '../web/decision-planning-model.js';
+import {projectPair, defaultPolicy, isoDay, calendarDay} from '../web/decision-planning-model.js';
 import {getSalesPlanningExplanation,mountSalesPlanning} from '../web/sales-planning.js';
 import {mountPlanning} from '../web/decision-planning.js';
 import {mountIntake,suggestValve} from '../web/decision-intake.js';
@@ -111,4 +111,17 @@ test('draft button verifies a fresh snapshot before showing the order quantity',
    else {assert.doesNotMatch(root.innerHTML,/data-plan-draft/);assert.match(status.textContent,/Data changed/);}
   }
  }finally{Date.now=clock;}
+});
+
+test('overdue in-transit counts as arriving today and is marked', () => {
+  const today = calendarDay(now);
+  const line = {expected_date: isoDay(today - 2), open_qty: 100, supplier_id: 'S'};
+  const openOrder = {id: 'O1', qty: 80, shipped_qty: 0, created_at: new Date(now).toISOString(), due_date: isoDay(today)};
+
+  const r = projectPair({sku: 'V', warehouse: 'W', onHand: 0, orders: [openOrder], lines: [line], policy, now});
+
+  assert.equal(r.overdue, 100);
+  assert.equal(r.undated, 0);
+  assert.equal(r.next, today);
+  assert.equal(r.shortages.filter(s => s.id === 'O1').length, 0);
 });
