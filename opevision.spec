@@ -2,8 +2,9 @@
 # Onedir (not onefile) is used for faster startup and so the runtime ROOT is the
 # directory holding OpeVision.exe. Start.cmd / the installer shortcut launches
 # OpeVision.exe; `OpeVision.exe serve` runs the FastAPI server in-process.
-# `contents_directory='.'` keeps PyInstaller 6.x data files next to the exe
-# instead of inside an _internal directory, matching the runtime ROOT lookup.
+# Bundled data (web/, backend/prompts/) is resolved at runtime via
+# sys._MEIPASS (see backend/runtime.py bundled_path), so this spec does not
+# assume datas land next to the exe (they land in _internal/ by default).
 
 a = Analysis(
     ['launch.py'],
@@ -65,6 +66,7 @@ exe = EXE(
     a.scripts,
     exclude_binaries=True,
     name='OpeVision',
+    icon='web/brand/opevision.ico',
     console=True,
     debug=False,
     strip=False,
@@ -79,7 +81,6 @@ coll = COLLECT(
     a.binaries,
     a.datas,
     name='OpeVision',
-    contents_directory='.',
     strip=False,
     upx=False,
 )
