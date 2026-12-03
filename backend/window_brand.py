@@ -7,9 +7,9 @@ import subprocess
 import sys
 from uuid import UUID
 
-from .runtime import ROOT, instance_id
+from .runtime import ROOT, bundled_path, instance_id
 
-ICON = ROOT / "web" / "brand" / "opevision.ico"
+ICON = bundled_path("web", "brand", "opevision.ico")
 
 IID_PROPERTY_STORE = (ctypes.c_byte * 16).from_buffer_copy(UUID("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99").bytes_le)
 APP_MODEL_GUID = UUID("9f4c2855-9f79-4b39-a8d0-e1d42de1d5f3").bytes_le
