@@ -18,10 +18,10 @@ from pydantic import BaseModel, Field
 
 from . import ai_connections, connections, data_export, domain, quote_import, supplier_analysis
 from . import BUILD_VERSION
-from .runtime import DB_NAMES, PORT, ROOT, conninfo, instance_id, workspace_path_id
+from .runtime import DB_NAMES, PORT, bundled_path, conninfo, instance_id, workspace_path_id
 
 log = logging.getLogger("supplydesk")
-PROMPT_FILE = ROOT / "backend" / "prompts" / "supply-desk.md"
+PROMPT_FILE = bundled_path("backend", "prompts", "supply-desk.md")
 
 
 class Question(BaseModel):
@@ -388,7 +388,7 @@ def run_service(config):
     app.include_router(data_export.router, dependencies=local_only)
     app.include_router(quote_import.router, dependencies=[Depends(quote_versions.local_read)])
     app.include_router(quote_versions.router)
-    app.mount("/", StaticFiles(directory=ROOT / "web", html=True), name="client")
+    app.mount("/", StaticFiles(directory=bundled_path("web"), html=True), name="client")
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=PORT, log_level="info",
                                            proxy_headers=False, access_log=False))
     server.run()
