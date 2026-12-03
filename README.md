@@ -4,6 +4,13 @@
 
 OpeVision 是一个个人供应链运营与分析系统：把销售、仓库库存和采购数据按 SKU 打通，提供可售/缺货提醒、批次追溯、供应商比价和 LLM 助手。**定位是展示 / 练习平台，不用于生产，不对外提供服务保证。**
 
+## 作者 / Contact
+
+OpeVision 是 Shize Yu（Daniel）的个人练习项目，用于练手供应链分析与相关工具。欢迎下载试用；如有问题或反馈，欢迎联系：
+
+- Email：yushize0@gmail.com
+- LinkedIn：[linkedin.com/in/shize-yu-4b54922a4](https://www.linkedin.com/in/shize-yu-4b54922a4)
+
 ## 技术栈
 
 | 部分 | 技术 |
