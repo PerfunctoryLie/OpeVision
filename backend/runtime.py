@@ -17,12 +17,19 @@ from psycopg import sql
 from psycopg.conninfo import make_conninfo
 
 # Frozen (PyInstaller) builds have no source tree: the install directory
-# is the directory holding the exe, so .runtime / node_modules / web
-# all resolve next to it, exactly as in source mode.
+# (the exe folder) holds .runtime and node_modules, while PyInstaller-bundled
+# data (web/, backend/prompts/) is resolved via sys._MEIPASS (it may live in
+# _internal/).
 if getattr(sys, "frozen", False):
     ROOT = Path(sys.executable).resolve().parent
 else:
     ROOT = Path(__file__).resolve().parents[1]
+
+
+def bundled_path(*parts):
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        return Path(sys._MEIPASS).joinpath(*parts)
+    return ROOT.joinpath(*parts)
 # No drive-letter requirement: the app runs from any drive. (The old
 # E:-only check was removed: Path.resolve() sees through the subst E:
 # mapping back to D:, so it tripped CI even when the workspace was on E:.)
